@@ -11,20 +11,32 @@ import { BUILDS, HOP_MS } from "./architectureData";
 
 afterEach(cleanup);
 
-it("draws every piece of the prototype, and names its code when picked", () => {
+it("opens on Azure, planned, and names a piece's code when picked", () => {
   const { container } = render(<Architecture />);
-  const pieces = BUILDS.prototype.pieces;
+  expect(container.textContent).toContain("not deployed yet");
+  expect(container.textContent).toContain("Switzerland North, to confirm");
+  const pieces = BUILDS.azure.pieces;
   expect(container.querySelectorAll(".arch-piece")).toHaveLength(pieces.length);
   expect(
     container.querySelector(".arch-flow")?.getAttribute("aria-hidden"),
   ).toBe("true");
-  fireEvent.click(screen.getByRole("button", { name: "Rules in code" }));
-  expect(screen.getByText("agent/rules.py")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "API Management" }));
+  expect(screen.getByText("agent/models.py")).toBeTruthy();
   expect(container.querySelector(".arch-piece.picked")?.textContent).toContain(
-    "Rules in code",
+    "API Management",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "API Management" }));
+  expect(screen.queryByText("agent/models.py")).toBeNull();
+});
+
+it("switches to the prototype, with its rules in code", () => {
+  const { container } = render(<Architecture />);
+  fireEvent.click(screen.getByRole("button", { name: "Prototype, live" }));
+  expect(container.querySelectorAll(".arch-piece")).toHaveLength(
+    BUILDS.prototype.pieces.length,
   );
   fireEvent.click(screen.getByRole("button", { name: "Rules in code" }));
-  expect(screen.queryByText("agent/rules.py")).toBeNull();
+  expect(screen.getByText("agent/rules.py")).toBeTruthy();
 });
 
 it("follows a request hop by hop, lighting its path", () => {

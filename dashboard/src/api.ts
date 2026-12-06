@@ -1,3 +1,4 @@
+import type { AuditView } from "./auditView";
 import type { Matrix } from "./barReport";
 import type { Person, RuleOverride } from "./people";
 import type { Benchmark } from "./benchmark";
@@ -562,4 +563,5 @@ export const api = {
   review: (id: string, body: ReviewBody) =>
     post<QueueTicket>(`/api/queue/tickets/${id}/review`, body),
   trace: (id: string) => request<Trace>(`/api/queue/tickets/${id}/trace`),
+  audit: () => request<AuditView>("/api/audit"),
 };

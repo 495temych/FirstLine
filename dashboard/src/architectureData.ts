@@ -1,12 +1,14 @@
-/** FirstLine's architecture as the diagram on The agent page draws it, in its
- * two builds: the prototype, the dashboard with its live API, and the demo,
- * the same dashboard replaying snapshots of that API. Each piece names the
- * code it lives in, so the drawing can be checked against what runs. */
+/** FirstLine's architecture as The agent's Architecture tab draws it, in three
+ * builds: Azure, how it would run in a client's cloud, planned for Sprint 3;
+ * the prototype, the dashboard with its live API; and the demo, the same
+ * dashboard replaying snapshots of that API. Each piece names the code it
+ * lives in, or that talks to it, so the drawing can be checked against what
+ * runs. */
 
 /** How long the diagram stays on each hop of a request it follows. */
 export const HOP_MS = 2200;
 
-export type Build = "prototype" | "demo";
+export type Build = "azure" | "prototype" | "demo";
 export type PieceIcon =
   | "browser"
   | "api"
@@ -17,7 +19,11 @@ export type PieceIcon =
   | "store"
   | "trace"
   | "model"
-  | "files";
+  | "files"
+  | "identity"
+  | "key"
+  | "gateway"
+  | "guard";
 
 export interface Zone {
   id: string;
@@ -291,7 +297,188 @@ const DEMO: Architecture = {
   ],
 };
 
+/** The plan in docs/ROADMAP.md, "From AWS to Azure": the same agent and
+ * gates, in the client's tenant. Not deployed yet, and each Swiss region is
+ * still to be confirmed, as docs/SWISS.md says. */
+const AZURE: Architecture = {
+  summary:
+    "Planned for Sprint 3, not deployed yet: the same agent and gates in the client's Azure tenant, Switzerland North where each service allows it.",
+  zones: [
+    { id: "people", label: "People", where: "CorpLabs staff, signed in" },
+    {
+      id: "app",
+      label: "Container Apps",
+      where: "Switzerland North, to confirm",
+    },
+    {
+      id: "access",
+      label: "Identity and gateway",
+      where: "The client's tenant",
+    },
+    {
+      id: "foundry",
+      label: "Microsoft Foundry",
+      where: "Claude's data zone to confirm",
+    },
+    { id: "data", label: "Data and traces", where: "Switzerland or the EU" },
+  ],
+  pieces: [
+    {
+      ...DASHBOARD,
+      zone: "people",
+      role: "The same build, served from the app's own container",
+    },
+    {
+      id: "api",
+      zone: "app",
+      name: "FirstLine API",
+      role: "One image: FastAPI, the Queue's board and the dashboard",
+      code: "backend/main.py",
+      icon: "api",
+    },
+    {
+      id: "graph",
+      zone: "app",
+      name: "LangGraph route",
+      role: "Unchanged: search, the loop, rules in code and a person's gate",
+      code: "agent/graph.py",
+      icon: "graph",
+    },
+    {
+      id: "identity",
+      zone: "app",
+      name: "Managed identity",
+      role: "The app signs in to Azure with no password of its own",
+      code: "agent/config.py",
+      icon: "identity",
+    },
+    {
+      id: "entra",
+      zone: "access",
+      name: "Entra ID",
+      role: "Staff sign in; only technicians may review",
+      code: "backend/store.py",
+      icon: "identity",
+    },
+    {
+      id: "vault",
+      zone: "access",
+      name: "Key Vault",
+      role: "Model and database keys, read by the identity",
+      code: "agent/config.py",
+      icon: "key",
+    },
+    {
+      id: "apim",
+      zone: "access",
+      name: "API Management",
+      role: "Every model call: rate limits, token budgets, a fallback",
+      code: "agent/models.py",
+      icon: "gateway",
+    },
+    {
+      id: "shields",
+      zone: "foundry",
+      name: "Content Safety",
+      role: "Prompt Shields hold a ticket with hidden instructions",
+      code: "agent/graph.py",
+      icon: "guard",
+    },
+    {
+      id: "claude",
+      zone: "foundry",
+      name: "Claude in Foundry",
+      role: "Decides what to look up and what to do; one bill, one identity",
+      code: "agent/models.py",
+      icon: "model",
+    },
+    {
+      id: "embed",
+      zone: "foundry",
+      name: "Azure OpenAI embeddings",
+      role: "The same embedding model, in Switzerland North",
+      code: "agent/retrieval.py",
+      icon: "model",
+    },
+    {
+      id: "search",
+      zone: "data",
+      name: "Azure AI Search",
+      role: "Beside Qdrant; replaces it only if it scores better",
+      code: "agent/retrieval.py",
+      icon: "search",
+    },
+    {
+      id: "postgres",
+      zone: "data",
+      name: "PostgreSQL",
+      role: "Tickets, reviews and the audit trail; Supabase today",
+      code: "backend/store.py",
+      icon: "store",
+    },
+    {
+      id: "langfuse",
+      zone: "data",
+      name: "Langfuse",
+      role: "A trace of every run, personal data masked, in the EU",
+      code: "agent/tracing.py",
+      icon: "trace",
+    },
+  ],
+  links: [
+    { id: "d-entra", from: "dashboard", to: "entra", label: "signs in" },
+    { id: "d-api", from: "dashboard", to: "api", label: "HTTPS" },
+    { id: "api-graph", from: "api", to: "graph" },
+    { id: "id-vault", from: "identity", to: "vault", label: "keys" },
+    { id: "graph-shields", from: "graph", to: "shields" },
+    { id: "graph-apim", from: "graph", to: "apim" },
+    { id: "apim-claude", from: "apim", to: "claude" },
+    { id: "graph-search", from: "graph", to: "search" },
+    { id: "search-embed", from: "search", to: "embed" },
+    { id: "graph-postgres", from: "graph", to: "postgres" },
+    { id: "graph-langfuse", from: "graph", to: "langfuse" },
+  ],
+  hops: [
+    {
+      text: "Mia signs in with her work account and asks.",
+      pieces: ["dashboard", "entra", "api"],
+      links: ["d-entra", "d-api"],
+    },
+    {
+      text: "The app reads its keys from Key Vault as itself. The image holds no secret.",
+      pieces: ["api", "identity", "vault"],
+      links: ["id-vault"],
+    },
+    {
+      text: "Content Safety checks the ticket for hidden instructions before a model reads it.",
+      pieces: ["graph", "shields"],
+      links: ["graph-shields"],
+    },
+    {
+      text: "Search finds the playbook, with the text embedded in Switzerland.",
+      pieces: ["graph", "search", "embed"],
+      links: ["graph-search", "search-embed"],
+    },
+    {
+      text: "Every model call passes API Management: its budget, its rate limit and a fallback.",
+      pieces: ["graph", "apim", "claude"],
+      links: ["graph-apim", "apim-claude"],
+    },
+    {
+      text: "Rules in code check the proposal. The run is saved and traced, masked.",
+      pieces: ["graph", "postgres", "langfuse"],
+      links: ["graph-postgres", "graph-langfuse"],
+    },
+    {
+      text: "Mia sees the proposal. Nothing runs until she confirms.",
+      pieces: ["dashboard", "api"],
+      links: ["d-api"],
+    },
+  ],
+};
+
 export const BUILDS: Record<Build, Architecture> = {
+  azure: AZURE,
   prototype: PROTOTYPE,
   demo: DEMO,
 };

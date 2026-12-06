@@ -57,6 +57,7 @@ DECISION_FIELDS = (
     "summary",
     "retrieved",
     "rule",
+    "model",
 )
 
 Submit = Callable[[Callable[[], None]], object]

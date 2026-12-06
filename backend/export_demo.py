@@ -137,11 +137,14 @@ def export(client: httpx.Client, out: Path = OUT) -> None:
     write(out, "queue", {**board, "tickets": []})
     batch = record_batch(client)
     write(out, "queue/batch", batch)
-    for ticket in batch[-1]["value"]["tickets"]:
-        trace = client.get(f"/api/queue/tickets/{ticket['id']}/trace")
-        write(
-            out, f"queue/tickets/{ticket['id']}/trace", trace.raise_for_status().json()
-        )
+    # The audit trail once the batch is in, with a trace for each of its tickets.
+    trail = client.get("/api/audit").raise_for_status().json()
+    write(out, "audit", trail)
+    traced = {t["id"] for t in batch[-1]["value"]["tickets"]}
+    traced |= {e["id"] for e in trail["entries"] if e["has_trace"]}
+    for ticket_id in sorted(traced):
+        trace = client.get(f"/api/queue/tickets/{ticket_id}/trace")
+        write(out, f"queue/tickets/{ticket_id}/trace", trace.raise_for_status().json())
     write(out, "assistant", [record_run(client, body) for body in requests(client)])
 
 

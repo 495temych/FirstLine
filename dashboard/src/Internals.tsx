@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Architecture } from "./Architecture";
 import { api } from "./api";
 import type { AgentMode, AgentView, SearchScore } from "./agentView";
 import { linkTo } from "./nav";
@@ -17,7 +16,6 @@ import {
 import { Loading } from "./motion/Loading";
 
 const SECTIONS = [
-  ["architecture", "Architecture"],
   ["route", "Route"],
   ["search", "Search"],
   ["call", "Model call"],
@@ -174,7 +172,9 @@ function Search({
         ))}
       </ul>
       <p className="quiet">
-        <a href={linkTo("retrieval", window.location.search)}>Try a search</a>{" "}
+        <a href={linkTo("knowledge", window.location.search, "retrieval")}>
+          Try a search
+        </a>{" "}
         and see every score in Retrieval.
       </p>
     </section>
@@ -411,7 +411,6 @@ export function Internals() {
         </nav>
       </section>
       <AtAGlance mode={data.modes[workload]} />
-      <Architecture />
       <section className="how-section" aria-labelledby="route">
         <h2 id="route">Route</h2>
         <p className="quiet">Pick a step to see what happens there.</p>

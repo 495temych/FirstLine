@@ -4,12 +4,12 @@ import {
   RiCloseLine,
   RiCoinsLine,
   RiCpuLine,
+  RiFileShield2Line,
   RiKanbanView2,
   RiLightbulbLine,
   RiLineChartLine,
   RiMenuLine,
   RiRobot2Line,
-  RiSearchLine,
   RiShieldCheckLine,
 } from "@remixicon/react";
 import type { ComponentType } from "react";
@@ -29,9 +29,9 @@ export const ICONS: Record<ViewId | "menu" | "close", IconComponent> = {
   evaluation: RiLineChartLine,
   models: RiCpuLine,
   how: RiRobot2Line,
-  retrieval: RiSearchLine,
   knowledge: RiBookOpenLine,
   safety: RiShieldCheckLine,
+  audit: RiFileShield2Line,
   menu: RiMenuLine,
   close: RiCloseLine,
 };

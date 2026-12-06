@@ -244,10 +244,8 @@ test("a shared link opens its view, and back returns", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Retrieval", exact: true }),
   ).toHaveAttribute("aria-current", "page");
-  await open(page, "Knowledge base");
   await open(page, "Tickets");
   await expect(page).toHaveURL(/view=knowledge&tab=tickets/);
-  await page.goBack();
   await page.goBack();
   await expect(page).toHaveURL(/view=retrieval/);
 });
@@ -332,6 +330,7 @@ test("how it works follows a ticket along its route", async ({ page }) => {
 test("retrieval shows its scores and runs a search", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
+  await open(page, "Knowledge base");
   await open(page, "Retrieval");
   await expect(
     page.getByText(/Both workloads search the same way/),
@@ -430,4 +429,20 @@ test("the tour walks the story and can be resumed", async ({ page }) => {
   await page.reload();
   await page.getByRole("button", { name: "Resume the tour, 3 of 5" }).click();
   await expect(page.getByText("Chapter 3 of 5")).toBeVisible();
+});
+
+test("the audit trail lists each decision with who made it", async ({
+  page,
+}) => {
+  // The Queue's test, before this one, loaded a batch onto the shared board.
+  await page.goto("/");
+  await open(page, "Audit trail");
+  await expect(page).toHaveURL(/view=audit/);
+  await expect(
+    page.getByRole("heading", { name: /decisions were made by a person/ }),
+  ).toBeVisible();
+  await expect(page.getByText("The agent proposed")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "What the model read" }),
+  ).toBeVisible();
 });

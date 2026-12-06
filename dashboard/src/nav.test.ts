@@ -24,13 +24,28 @@ it("names the groups and the evaluation in the reader's words", () => {
   ]);
   expect(labelOf("evaluation")).toBe("Evaluation");
   expect(tabsOf("evaluation")).toEqual([]);
-  expect(tabsOf("knowledge").map((t) => t.label)).toEqual(["Wiki", "Tickets"]);
+  expect(tabsOf("knowledge").map((t) => t.label)).toEqual([
+    "Wiki",
+    "Retrieval",
+    "Tickets",
+  ]);
   expect(viewFrom("?view=evidence")).toBe("evaluation");
   expect(viewFrom("?view=models")).toBe("models");
-  expect(viewFrom("?view=retrieval")).toBe("retrieval");
-  expect(tabFrom("?view=retrieval")).toBeUndefined();
   expect(tabFrom("?view=playbooks")).toBe("wiki");
-  expect(viewFrom("?view=knowledge&tab=retrieval")).toBe("retrieval");
   expect(viewFrom("?view=harness")).toBe("how");
-  expect(tabsOf("how")).toEqual([]);
+  expect(tabsOf("how").map((t) => t.label)).toEqual(["Inside", "Architecture"]);
+});
+
+it("keeps Retrieval's old links, now a tab of the knowledge base", () => {
+  expect(viewFrom("?view=retrieval")).toBe("knowledge");
+  expect(tabFrom("?view=retrieval")).toBe("retrieval");
+  expect(viewFrom("?view=knowledge&tab=retrieval")).toBe("knowledge");
+  expect(tabFrom("?view=knowledge&tab=retrieval")).toBe("retrieval");
+});
+
+it("gives the security officer a view of their own", () => {
+  expect(labelOf("audit")).toBe("Audit trail");
+  expect(viewFrom("?view=traces")).toBe("audit");
+  expect(viewFrom("?view=architecture")).toBe("how");
+  expect(tabFrom("?view=architecture")).toBe("architecture");
 });

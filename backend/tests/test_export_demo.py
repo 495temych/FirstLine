@@ -51,6 +51,12 @@ class FakeApi:
             return self.run(run_id, "waiting", pending=gate)
         if path.endswith("/trace"):
             return {"status": "off"}
+        if path == "audit":
+            entries = [
+                {"id": "OLD", "has_trace": True},
+                {"id": "T1", "has_trace": False},
+            ]
+            return {"entries": entries, "counts": {}}
         return {"page": path}
 
     def board(self, state: str) -> dict:
@@ -83,6 +89,9 @@ def test_the_export_saves_every_page_the_board_and_each_request(client, tmp_path
     assert [t["id"] for t in batch[-1]["value"]["tickets"]] == ["T1", "T2"]
     assert all(t["state"] == "review" for t in batch[-1]["value"]["tickets"])
     assert read(tmp_path, "queue/tickets/T1/trace") == {"status": "off"}
+    # The audit trail, with a trace for an older ticket it lists, too.
+    assert [e["id"] for e in read(tmp_path, "audit")["entries"]] == ["OLD", "T1"]
+    assert read(tmp_path, "queue/tickets/OLD/trace") == {"status": "off"}
     recordings = read(tmp_path, "assistant")
     short = json.loads(export_demo.PRESETS.read_text(encoding="utf-8"))
     assert len(recordings) == 1 + len(short)

@@ -1,7 +1,7 @@
 /* FirstLine's architecture, drawn with React Flow, after FinLens's ArchFlow:
    zones of pieces, a request followed hop by hop with its path lit and the
    rest dimmed, and a piece picked for what it does and where its code is. A
-   switch shows the prototype or the demo, so the two can't be confused. The
+   switch shows Azure, the prototype or the demo, so they can't be confused. The
    graph is a picture; the list of pieces under it is what a keyboard or
    screen reader uses. */
 import { useEffect, useMemo, useState } from "react";
@@ -18,13 +18,17 @@ import {
   RiCodeBoxLine,
   RiDatabase2Line,
   RiFileCopy2Line,
+  RiFingerprintLine,
   RiFlowChart,
   RiGlobalLine,
+  RiKey2Line,
   RiLineChartLine,
   RiPlayFill,
+  RiRouterLine,
   RiSearchLine,
   RiServerLine,
   RiShieldCheckLine,
+  RiShieldKeyholeLine,
   RiSparkling2Line,
   RiStopFill,
   RiToolsLine,
@@ -51,9 +55,14 @@ const ICONS: Record<PieceIcon, typeof RiGlobalLine> = {
   trace: RiLineChartLine,
   model: RiSparkling2Line,
   files: RiFileCopy2Line,
+  identity: RiFingerprintLine,
+  key: RiKey2Line,
+  gateway: RiRouterLine,
+  guard: RiShieldKeyholeLine,
 };
 
 const BUILD_LABELS: Record<Build, string> = {
+  azure: "Azure, planned",
   prototype: "Prototype, live",
   demo: "Demo, recorded",
 };
@@ -196,8 +205,10 @@ function useHops(count: number) {
   return [hop, setHop] as const;
 }
 
+/** The Architecture tab: where FirstLine runs, in each of its builds. The demo
+ * opens on itself, so a visitor sees first what they're clicking. */
 export function Architecture() {
-  const [build, setBuild] = useState<Build>(DEMO ? "demo" : "prototype");
+  const [build, setBuild] = useState<Build>(DEMO ? "demo" : "azure");
   const arch = BUILDS[build];
   const [hop, setHop] = useHops(arch.hops.length);
   const [picked, setPicked] = useState<string>();
@@ -208,14 +219,17 @@ export function Architecture() {
     [arch, step, picked, vertical],
   );
   const piece = arch.pieces.find((p) => p.id === picked);
-  const follow = build === "prototype" ? "Follow a request" : "Follow the demo";
+  const follow = build === "demo" ? "Follow the demo" : "Follow a request";
 
   return (
-    <section className="how-section" aria-labelledby="architecture">
-      <h2 id="architecture">Architecture</h2>
+    <section className="how-goal arch" aria-labelledby="architecture">
+      <h2 id="architecture">
+        One agent, three places to run it: the client&apos;s Azure, the
+        prototype, and a free demo that replays it.
+      </h2>
       <Pills
         legend="Build"
-        options={["prototype", "demo"] as const}
+        options={["azure", "prototype", "demo"] as const}
         value={build}
         label={(b) => BUILD_LABELS[b]}
         onChange={(next) => {

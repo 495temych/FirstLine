@@ -9,6 +9,8 @@ import { api } from "./api";
 import { Assistant } from "./Assistant";
 import { RoiPage } from "./RoiPage";
 import { EvaluationPage, ModelsPage } from "./EvaluationPage";
+import { Architecture } from "./Architecture";
+import { Audit } from "./Audit";
 import { Internals } from "./Internals";
 import { Icon, ICONS } from "./icons";
 import { Intro } from "./Intro";
@@ -181,13 +183,13 @@ function Page({
     case "models":
       return <ModelsPage />;
     case "how":
-      return <Internals />;
-    case "retrieval":
-      return <Retrieval />;
+      return tab === "architecture" ? <Architecture /> : <Internals />;
     case "knowledge":
-      return <KnowledgePage tab={tab} />;
+      return tab === "retrieval" ? <Retrieval /> : <KnowledgePage tab={tab} />;
     case "safety":
       return <Safety />;
+    case "audit":
+      return <Audit />;
     default:
       return null;
   }

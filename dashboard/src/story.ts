@@ -138,7 +138,7 @@ export const PEOPLE: Person[] = [
       "Every run traced, personal data masked",
       "Models served in the EU, with no prompts kept",
     ],
-    views: ["safety", "how"],
+    views: ["audit", "safety", "how"],
   },
 ];
 

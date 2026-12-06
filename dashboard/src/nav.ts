@@ -68,21 +68,20 @@ export const groups = [
         id: "how",
         label: "The agent",
         question:
-          "What's inside: the route, search, the model call, tools and rules.",
-        tabs: [],
-      },
-      {
-        id: "retrieval",
-        label: "Retrieval",
-        question: "Does search find the right guide? Try it.",
-        tabs: [],
+          "What's inside: the route, search, the model call, tools and rules, and where it runs.",
+        tabs: [
+          { id: "inside", label: "Inside" },
+          { id: "architecture", label: "Architecture" },
+        ],
       },
       {
         id: "knowledge",
         label: "Knowledge base",
-        question: "What does the agent know, how well, and where are the gaps?",
+        question:
+          "What does the agent know, does search find it, and where are the gaps?",
         tabs: [
           { id: "wiki", label: "Wiki" },
+          { id: "retrieval", label: "Retrieval" },
           { id: "tickets", label: "Tickets" },
         ],
       },
@@ -90,6 +89,13 @@ export const groups = [
         id: "safety",
         label: "Safety",
         question: "Can it do something dangerous?",
+        tabs: [],
+      },
+      {
+        id: "audit",
+        label: "Audit trail",
+        question:
+          "Who decided what, on what evidence, and which data left the building?",
         tabs: [],
       },
     ],
@@ -118,6 +124,9 @@ const MOVED: Partial<Record<string, [ViewId, TabId?]>> = {
   workflow: ["how"],
   harness: ["how"],
   tickets: ["knowledge", "tickets"],
+  retrieval: ["knowledge", "retrieval"],
+  architecture: ["how", "architecture"],
+  traces: ["audit"],
 };
 
 export const isView = (value: string | null): value is ViewId =>
@@ -143,10 +152,6 @@ export function groupOf(view: ViewId): Group {
 export function viewFrom(search: string): ViewId {
   const params = new URLSearchParams(search);
   const named = params.get(VIEW_PARAM);
-  // Search had a tab in the knowledge base before it got a view of its own.
-  if (named === "knowledge" && params.get(TAB_PARAM) === "retrieval") {
-    return "retrieval";
-  }
   if (isView(named)) return named;
   const moved = MOVED[named ?? ""];
   if (moved) return moved[0];

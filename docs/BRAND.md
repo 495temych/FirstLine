@@ -5,7 +5,7 @@ FirstLine looks like Microsoft Foundry, the console its likely buyers already us
 ## Principles
 
 - **The agent shows its work.** Its steps, what each one found and what it cost are on screen, in order, as they happen. Once it decides, they fold into one line that says what it used and opens them again, as Kokonut's tool calls do; the decision, its reasons and its sources stay open.
-- **One bold element per page.** The agent's steps in the Assistant, the board in the Queue, the route in The agent, the chart in Retrieval. Everything else is quiet and tabular.
+- **One bold element per page.** The agent's steps in the Assistant, the board in the Queue, the route in The agent, the chart in Retrieval, the table of decisions in the Audit trail. Everything else is quiet and tabular.
 - **Colour means something.** Purple is something you can do, amber is a person deciding, and each path has its colour. Nothing else is coloured, and nothing relies on colour alone.
 - **Dense, not crowded.** Rows are compact like Jira's, and whitespace separates groups, not items.
 
@@ -85,6 +85,8 @@ Controls come from BoardUI (`dashboard/src/components/`, vendored as it ships; `
 - **Agent progress**: in the Queue, "What it's doing" is a step per station on a rail that fills as each finishes: a dot still to come, a turning ring while it works, a check when done, an amber pause where a person decides, a cross where it stopped, and under each what it found in a sentence. The line above says what's happening now with the seconds counting, and a closed ticket folds into "Worked for 0.9 s · 6 steps" (`RunProgress.tsx`, after Kokonut UI's AI State Loading).
 - **Lookup budget**: in the Assistant's details, a ring for how much of the loop's budget a run used, the fuller of its lookups and its francs, green, then amber past 70% and red at the limit. It opens a popover with both limits as bars and each lookup with its cost (`BudgetMeter.tsx`, after Kokonut UI's AI Context Meter).
 - **Trace**: a ticket's Langfuse trace as tool-call rows, each with its tool's icon and plain name, a bar for when it ran, its time, and tokens and cost for a model call (`TraceView.tsx`, after Kokonut UI's AI Tool Calls).
+- **Redacted text**: what a model read, with each personal detail a neutral chip named by its kind and number, such as Name 1, masked until "Show personal details" (`Audit.tsx`, after Kokonut UI's AI Redact). Chips are grey, not purple, since they aren't something to click.
+- **Chain of custody**: a decision's steps down a rail: arrived, the agent proposed, the rules in code, and the person, whose dot is amber; a rule that stepped in has a red dot (`Audit.tsx`).
 - **Empty state**: a drawing of the cards to come, fanned, a one-line title and how they arrive, never an empty panel with a sentence (`Queue.tsx`, after Kokonut UI's Empty State).
 - **Gate card**: amber border and tint, saying what waits and what each answer does.
 - **Message box**: who's asking and whether the knowledge base is on, inside the box, beside the button.

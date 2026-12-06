@@ -161,29 +161,6 @@ it("opens where an old shared link's view moved", async () => {
   ).toBeNull();
 });
 
-it("opens The agent's internals, with no tabs", async () => {
-  render(<App />);
-  open("The agent");
-  expect(window.location.search).toBe("?view=how");
-  expect(
-    await screen.findByRole("heading", { name: "At a glance" }),
-  ).toBeDefined();
-  expect(
-    screen.queryByRole("navigation", { name: "The agent tabs" }),
-  ).toBeNull();
-});
-
-it("opens Retrieval from a link to its old knowledge base tab", () => {
-  window.history.replaceState(null, "", "/?view=knowledge&tab=retrieval");
-  render(<App />);
-  const sidebar = screen.getByRole("navigation", { name: "Views" });
-  expect(
-    within(sidebar)
-      .getByRole("link", { name: "Retrieval" })
-      .getAttribute("aria-current"),
-  ).toBe("page");
-});
-
 it("keeps a modified click for the browser to open in a new tab", () => {
   render(<App />);
   fireEvent.click(screen.getByRole("link", { name: "Safety" }), {

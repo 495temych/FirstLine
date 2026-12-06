@@ -18,6 +18,7 @@ from agent import actions, config, models, records, tracing
 from agent.graph import GraphState, build_graph, initial_state
 from backend import (
     agent_view,
+    audit,
     benchmark,
     inside,
     overview,
@@ -58,6 +59,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="FirstLine", lifespan=lifespan)
 app.include_router(queue_board.router)
+app.include_router(audit.router)
 app.include_router(overview.router)
 app.include_router(retrieval_view.router)
 app.include_router(roi.router)
