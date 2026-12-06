@@ -33,6 +33,13 @@ export const seconds = (amount: number | null) => {
 
 export const chf = (amount: number) => amount.toLocaleString("de-CH");
 
+/** Francs with a sign, for a value that can be a gain or a loss: "+15", "−120". */
+export const signedChf = (amount: number) => {
+  const whole = Math.round(amount);
+  if (whole === 0) return "0";
+  return `${whole > 0 ? "+" : "−"}${chf(Math.abs(whole))}`;
+};
+
 export const dateTime = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", {
     dateStyle: "medium",
@@ -41,3 +48,13 @@ export const dateTime = (iso: string) =>
 
 /** Knowledge base highlights are plain text, so drop their markdown. */
 export const plainText = (text: string) => text.replaceAll(/\*\*|`|\*/g, "");
+
+/** Francs a year, rounded, with a true minus sign when it loses money. */
+export const yearly = (amount: number) => {
+  const sign = amount < 0 ? "−" : "";
+  return `${sign}CHF ${chf(Math.round(Math.abs(amount)))}`;
+};
+
+/** Hours, with a decimal under ten. */
+export const hours = (amount: number) =>
+  `${amount.toFixed(amount < 10 ? 1 : 0)} h`;

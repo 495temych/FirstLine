@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -8,6 +9,8 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import type { Run } from "./api";
 import { baseRun, result } from "./test-data";
+import { HOLD_MS } from "./HoldButton";
+import { hold } from "./test-hold";
 import { Thread } from "./Thread";
 
 afterEach(cleanup);
@@ -26,8 +29,13 @@ it("shows the request as the requester's message", () => {
   ).toBeDefined();
 });
 
-it("shows the agent's steps as a list, each opening to its tool", () => {
+it("folds the decided steps into their summary, which opens each to its tool", () => {
   show();
+  expect(screen.queryByRole("list", { name: "The agent's steps" })).toBeNull();
+  const toggle = screen.getByRole("button", { name: /^Used 1 lookup/ });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
   const list = screen.getByRole("list", { name: "The agent's steps" });
   const items = within(list).getAllByRole("listitem");
   expect(
@@ -53,10 +61,26 @@ it("keeps the line grey and the gate shut while the agent works", () => {
   expect(screen.queryByText("Knowledge used")).toBeNull();
 });
 
-it("holds the gate in a card, and answers it from there", () => {
+it("holds the gate in a card, and runs the fix only on a full hold", async () => {
   const onAnswer = show();
   const gate = screen.getByRole("region", { name: "Waiting for you" });
-  fireEvent.click(within(gate).getByRole("button", { name: "Run fix" }));
+  const run = within(gate).getByRole("button", { name: "Run fix" });
+  expect(run.getAttribute("aria-describedby")).toBeTruthy();
+  fireEvent.click(run);
+  fireEvent.pointerDown(run, { button: 0 });
+  fireEvent.pointerUp(run);
+  expect(onAnswer).not.toHaveBeenCalled();
+  await hold(run);
+  expect(onAnswer).toHaveBeenCalledWith("confirm_fix", true);
+});
+
+it("confirms a fix by holding Space as well", async () => {
+  const onAnswer = show();
+  const run = screen.getByRole("button", { name: "Run fix" });
+  fireEvent.keyDown(run, { key: " " });
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, HOLD_MS + 20));
+  });
   expect(onAnswer).toHaveBeenCalledWith("confirm_fix", true);
 });
 

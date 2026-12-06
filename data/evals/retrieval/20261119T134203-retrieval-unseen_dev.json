@@ -1,0 +1,2737 @@
+{
+  "id": "20261119T134203-retrieval-unseen_dev",
+  "date": "2026-11-19T13:42:03+00:00",
+  "set": "unseen_dev",
+  "kb_version": "916db54c",
+  "embedding_model": "text-embedding-3-small",
+  "sure": 0.58,
+  "threshold": 0.35,
+  "margin": 0.06,
+  "support": 0.35,
+  "top_k": 2,
+  "summary": {
+    "n": 52,
+    "covered": 0,
+    "uncovered": 52,
+    "hit_rate": null,
+    "mean_reciprocal_rank": null,
+    "recall": null,
+    "false_match_rate": 0.0
+  },
+  "by_family": {
+    "AIT": {
+      "n": 24,
+      "covered": 0,
+      "uncovered": 24,
+      "hit_rate": null,
+      "mean_reciprocal_rank": null,
+      "recall": null,
+      "false_match_rate": 0.0,
+      "name": "API timeouts",
+      "doc": null
+    },
+    "CES": {
+      "n": 28,
+      "covered": 0,
+      "uncovered": 28,
+      "hit_rate": null,
+      "mean_reciprocal_rank": null,
+      "recall": null,
+      "false_match_rate": 0.0,
+      "name": "Certificate expiry",
+      "doc": null
+    }
+  },
+  "tickets": [
+    {
+      "id": "INC-AIT-0001",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.42992127,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.42992127
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.42805526
+        },
+        {
+          "doc": "outlook",
+          "section": "Known causes",
+          "score": 0.3897963
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.3806453
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Fix",
+          "score": 0.3708622
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.44618452
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.35699064
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0004",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.3925973,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.3925973
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.3584862
+        },
+        {
+          "doc": "outlook",
+          "section": "Error codes",
+          "score": 0.357751
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.34763846
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Known causes",
+          "score": 0.3244054
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.4090813
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0009",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.43904665,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.43904665
+        },
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.40643892
+        },
+        {
+          "doc": "outlook",
+          "section": "Known causes",
+          "score": 0.39926344
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.3836605
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.3779742
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.45029342
+        },
+        {
+          "doc": "escalation-queues",
+          "kind": "reference",
+          "section": null,
+          "score": 0.36435342
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0010",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.41946548,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.41946548
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.3765247
+        },
+        {
+          "doc": "outlook",
+          "section": "When to escalate",
+          "score": 0.37592918
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.35198814
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Known causes",
+          "score": 0.345416
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.42696685
+        },
+        {
+          "doc": "escalation-queues",
+          "kind": "reference",
+          "section": null,
+          "score": 0.35469413
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0011",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.39948642,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.39948642
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.36676803
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Symptoms",
+          "score": 0.3612097
+        },
+        {
+          "doc": "outlook",
+          "section": "When to escalate",
+          "score": 0.35661745
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "When to escalate",
+          "score": 0.3366634
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.4202708
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0014",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.4144616,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Symptoms",
+          "score": 0.4144616
+        },
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.37938124
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.364388
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.3467353
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.34667858
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.39801124
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0016",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.4156913,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.4156913
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "When to escalate",
+          "score": 0.3806337
+        },
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.36761737
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.36519212
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.362024
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.42316854
+        },
+        {
+          "doc": "escalation-queues",
+          "kind": "reference",
+          "section": null,
+          "score": 0.36583447
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0017",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.39198995,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.39198995
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.37675828
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "When to escalate",
+          "score": 0.3630545
+        },
+        {
+          "doc": "outlook",
+          "section": "Error codes",
+          "score": 0.3515253
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.3364112
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.4258263
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0018",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.4083786,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.4083786
+        },
+        {
+          "doc": "outlook",
+          "section": "Error codes",
+          "score": 0.38660926
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.36500698
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Known causes",
+          "score": 0.3619761
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.36175936
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.42302328
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0023",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.42222434,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.42222434
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.4024416
+        },
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.39880836
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.38010347
+        },
+        {
+          "doc": "outlook",
+          "section": "When to escalate",
+          "score": 0.37305155
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.45131204
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.36338872
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0024",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.42664263,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.42664263
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Symptoms",
+          "score": 0.38786042
+        },
+        {
+          "doc": "outlook",
+          "section": "When to escalate",
+          "score": 0.37461805
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.36313975
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Fix",
+          "score": 0.35922867
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.45498747
+        },
+        {
+          "doc": "escalation-queues",
+          "kind": "reference",
+          "section": null,
+          "score": 0.35529077
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0030",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.43048966,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.43048966
+        },
+        {
+          "doc": "outlook",
+          "section": "Error codes",
+          "score": 0.42893344
+        },
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.41157544
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.38629487
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.36413836
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.41834003
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0033",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.42681408,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.42681408
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.4252107
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.40883112
+        },
+        {
+          "doc": "outlook",
+          "section": "Error codes",
+          "score": 0.40808663
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.40672153
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.44341743
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.38038087
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0034",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.40845677,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.40845677
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.39649457
+        },
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.39518726
+        },
+        {
+          "doc": "outlook",
+          "section": "Error codes",
+          "score": 0.38238803
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3737427
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.43167403
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.37331325
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0037",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.4418789,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.4418789
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.43614852
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Symptoms",
+          "score": 0.40595323
+        },
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.40471727
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Known causes",
+          "score": 0.3876028
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.45720473
+        },
+        {
+          "doc": "sec-04-account-lockout",
+          "kind": "policy",
+          "section": null,
+          "score": 0.39809278
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0042",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.4333185,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.4333185
+        },
+        {
+          "doc": "onedrive",
+          "section": "When to escalate",
+          "score": 0.39549947
+        },
+        {
+          "doc": "outlook",
+          "section": "When to escalate",
+          "score": 0.37570167
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3748452
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.35625365
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.44939768
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.39267033
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0046",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.4176859,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.4176859
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Fix",
+          "score": 0.38544703
+        },
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.38482368
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Symptoms",
+          "score": 0.38267735
+        },
+        {
+          "doc": "outlook",
+          "section": "Known causes",
+          "score": 0.37880355
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.44430393
+        },
+        {
+          "doc": "sec-04-account-lockout",
+          "kind": "policy",
+          "section": null,
+          "score": 0.37675676
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0056",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.43245277,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.43245277
+        },
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.41252607
+        },
+        {
+          "doc": "outlook",
+          "section": "Error codes",
+          "score": 0.40752697
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Fix",
+          "score": 0.39502716
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Checks",
+          "score": 0.38975412
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.45010978
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.40288383
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0059",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.38492453,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Symptoms",
+          "score": 0.38492453
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "When to escalate",
+          "score": 0.35758126
+        },
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.3498146
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.34494567
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3444597
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.3759268
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0063",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.41314846,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.41314846
+        },
+        {
+          "doc": "outlook",
+          "section": "Error codes",
+          "score": 0.3947999
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Fix",
+          "score": 0.369415
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.36679658
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3393616
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.43200642
+        },
+        {
+          "doc": "escalation-queues",
+          "kind": "reference",
+          "section": null,
+          "score": 0.35928845
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-0065",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.36359012,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.36359012
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.36146098
+        },
+        {
+          "doc": "outlook",
+          "section": "Known causes",
+          "score": 0.34141678
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.33449847
+        },
+        {
+          "doc": "account-lockout",
+          "section": "When to escalate",
+          "score": 0.3105982
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.40885738
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0002",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.45798224,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.45798224
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.42657745
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.40636694
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.38559738
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.3628074
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.4245842
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Naming conventions",
+          "score": 0.38541174
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0003",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.44098246,
+      "ranked": [
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.44098246
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.43076098
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.40906715
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3804136
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Symptoms",
+          "score": 0.35493428
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.37316322
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0006",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.43561232,
+      "ranked": [
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.43561232
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.4217521
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Symptoms",
+          "score": 0.38363758
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3785478
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.37157527
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.3920449
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.38798004
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0008",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.4851961,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.4851961
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.44564587
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.4104788
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Symptoms",
+          "score": 0.37637627
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.37475955
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.42133874
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Company",
+          "score": 0.3982767
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0012",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.43225527,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.43225527
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.4313944
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.40682304
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.37429285
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.3661077
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.43972096
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.41650185
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0016",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.42455515,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.42455515
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.4231456
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.40479818
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.35112587
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Symptoms",
+          "score": 0.3417794
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.3876863
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Naming conventions",
+          "score": 0.35506895
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0017",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.45384184,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.45384184
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.44207233
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.4237544
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.37604913
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Known causes",
+          "score": 0.35300237
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.40116477
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Company",
+          "score": 0.3702544
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0018",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.43674445,
+      "ranked": [
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.43674445
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.43182227
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.4254173
+        },
+        {
+          "doc": "teams",
+          "section": "Checks",
+          "score": 0.38494402
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Symptoms",
+          "score": 0.3660124
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.39527273
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.3830722
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0020",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.46162736,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.46162736
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.45381975
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.43674418
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.41220802
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.39608923
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.43418023
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.38805133
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0023",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.47945318,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.47945318
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.43912965
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.3846482
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3763262
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Symptoms",
+          "score": 0.37114775
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.42443365
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Company",
+          "score": 0.40808713
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0024",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.46541923,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.46541923
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.45429635
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.43870956
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Symptoms",
+          "score": 0.3812508
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.3726139
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.41861427
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.38221258
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0028",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.45879072,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.45879072
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.4346349
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.40472507
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.37787917
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.3645201
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.40432557
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.37282068
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0029",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.48127556,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.48127556
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.44375318
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.40023184
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Error codes",
+          "score": 0.38502628
+        },
+        {
+          "doc": "software-install",
+          "section": "Known causes",
+          "score": 0.38259846
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.4160363
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.37180734
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0032",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.47857046,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.47857046
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.42387074
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.42015982
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Symptoms",
+          "score": 0.36317015
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.35056734
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.39746338
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Naming conventions",
+          "score": 0.38120478
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0033",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.46607107,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.46607107
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.42355052
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.413177
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.3800326
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Symptoms",
+          "score": 0.36960486
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.42082733
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Naming conventions",
+          "score": 0.38778126
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0034",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.44822764,
+      "ranked": [
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.44822764
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.44790912
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.4414274
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.39739832
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.38774407
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.39904258
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.38499707
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0037",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.45504698,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.45504698
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.43310237
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.39858115
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.36680365
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.33760315
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.38816
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Company",
+          "score": 0.3665567
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0039",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.44692898,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.44692898
+        },
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.43974966
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.4345626
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.37325323
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.3663711
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.39224887
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Company",
+          "score": 0.36070675
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0043",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.44297662,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.44297662
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.43732512
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.40794265
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.3737035
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3670043
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.40068
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.3775926
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0045",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.4363894,
+      "ranked": [
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.4363894
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.4357946
+        },
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.4281954
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.39694542
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3863408
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.41711676
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.3666308
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0048",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.45307958,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.45307958
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.43850547
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.4208359
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.38579762
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.36829478
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.40854442
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.40251112
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0050",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.47230175,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.47230175
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.43614066
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.39187282
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.39031768
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.38034618
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.45074564
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.39047542
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0051",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.44640625,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.44640625
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.43418115
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.42277128
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.40078795
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.35670078
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.394529
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.38651112
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0052",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.46418324,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.46418324
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.4576367
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.42914167
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.4186007
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Symptoms",
+          "score": 0.39685637
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.4322275
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.42570683
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0054",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.4525146,
+      "ranked": [
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.4525146
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.42586264
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.40785387
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3785207
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Symptoms",
+          "score": 0.35567915
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.3680902
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.35672385
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0062",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.43313107,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.43313107
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.43212166
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.3959024
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.36453545
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.32739878
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Naming conventions",
+          "score": 0.35181183
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-0063",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.4238975,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.4238975
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.41747418
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.41160667
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3932214
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.36245668
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.3900845
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.37987489
+        }
+      ]
+    },
+    {
+      "id": "INC-CES-V0018",
+      "family": "CES",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.48191497,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.48191497
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.45044726
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.43389603
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.40138847
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.39129004
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.40270925
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.40230113
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-V0031",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.42831928,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.42831928
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Symptoms",
+          "score": 0.41068617
+        },
+        {
+          "doc": "outlook",
+          "section": "Error codes",
+          "score": 0.381679
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.37587154
+        },
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.35497776
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.44507402
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Company",
+          "score": 0.3696282
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-V0032",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.41690302,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.41690302
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.40015575
+        },
+        {
+          "doc": "outlook",
+          "section": "Known causes",
+          "score": 0.37515694
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.35797745
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.34742337
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.42469174
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Core systems",
+          "score": 0.3590286
+        }
+      ]
+    },
+    {
+      "id": "INC-AIT-V0033",
+      "family": "AIT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.44104427,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.44104427
+        },
+        {
+          "doc": "outlook",
+          "section": "Known causes",
+          "score": 0.39252198
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.38601983
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Known causes",
+          "score": 0.35711187
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Fix",
+          "score": 0.3553092
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.44452983
+        }
+      ]
+    }
+  ]
+}

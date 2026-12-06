@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { monogram } from "./evidence";
 import type { Handover as HandoverData } from "./run";
 
 const zurich = (iso: string) =>
@@ -35,13 +36,25 @@ function device(data: HandoverData): string {
 }
 
 /** What the receiving team gets with an escalation. Code fills in the facts, and
- * FirstLine writes only its notes, so the page says which is which. */
+ * FirstLine writes only its notes, so the page says which is which. The header
+ * follows Kokonut UI's "AI Handoff" (MIT, kokonutui.com): who takes over, and
+ * that they see all of this, so nobody asks twice. */
 export function Handover({ data }: Readonly<{ data: HandoverData }>) {
   const who = data.requester;
   const sla = data.sla ?? "No SLA on record";
   return (
     <section className="handover" aria-labelledby="handover-title">
-      <h3 id="handover-title">Handover to {data.queue}</h3>
+      <header className="handover-head">
+        <span className="team-mark" aria-hidden="true">
+          {monogram(data.queue)}
+        </span>
+        <div>
+          <h3 id="handover-title">Handover to {data.queue}</h3>
+          <p className="handover-promise">
+            The team sees everything below, so nobody asks the employee twice.
+          </p>
+        </div>
+      </header>
       <div className="handover-part">
         <p className="handover-by">FirstLine&apos;s notes</p>
         <dl>

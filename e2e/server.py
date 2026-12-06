@@ -12,6 +12,9 @@ from pathlib import Path
 
 os.environ["LANGFUSE_TRACING"] = "false"  # before .env is read, so nothing is traced
 os.environ["SUPABASE_DB_URL"] = ""  # and the Queue keeps its record in memory
+os.environ["EMBEDDING_MODEL"] = "all-MiniLM-L6-v2"  # search runs offline
+# The stub isn't on the owner's PC, so the board works two tickets at once.
+os.environ["QUEUE_MODEL_NAME"] = "google/gemini-3.1-flash-lite"
 
 import uvicorn
 from langchain_core.messages import ToolMessage
@@ -86,22 +89,30 @@ class StubLLM(FakeLLM):
         return FakeLLM(blocks).invoke(messages)
 
 
-def prepare(folder: Path) -> None:
-    """Point everything at temporary files and save one evaluation."""
-    runner.RUNS_DIR = folder / "runs"
-    retrieval_score.RUNS_DIR = folder / "retrieval"
+def prepare(folder: Path, real_runs: bool = False) -> None:
+    """Point everything at temporary files and save two evaluations.
+
+    With `real_runs`, the pages read the repository's saved runs instead, for a
+    preview that shows Evaluation and Models as they are. Nothing here writes a
+    run then, and the tests never use it."""
+    if not real_runs:
+        runner.RUNS_DIR = folder / "runs"
+        retrieval_score.RUNS_DIR = folder / "retrieval"
     llm = StubLLM()
-    graph._get_llm = lambda: llm
+    graph._get_llm = lambda _: llm
     graph.retrieve = lambda q: [UNIT]
     lookups.retrieve = lambda q: [UNIT]
     main.os.environ["ANTHROPIC_API_KEY"] = "stub"
-    runner.save_run(runner.evaluate("rules", tiny=True))
+    if not real_runs:
+        runner.save_run(runner.evaluate("rules", tiny=True))
+        runner.save_run(runner.evaluate("unseen_dev"))
     retrieval.retrieve = lambda q: []
     retrieval.rank_playbooks = lambda q: []
-    retrieval_score.save_run(retrieval_score.evaluate("unseen_dev"))
+    if not real_runs:
+        retrieval_score.save_run(retrieval_score.evaluate("unseen_dev"))
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
-        prepare(Path(folder))
+        prepare(Path(folder), real_runs="--real-runs" in sys.argv)
         uvicorn.run(main.app, port=int(sys.argv[1]))

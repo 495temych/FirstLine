@@ -74,9 +74,9 @@ def test_an_unknown_model_has_an_unknown_cost(monkeypatch):
 
 def test_runs_load_newest_first(stubbed):
     stubbed.joinpath("20260101T000000-dev.json").write_text(
-        json.dumps({"id": "old", "yardsticks": {}})
+        json.dumps({"id": "old", "confusion": {}})
     )
-    runner.save_run({"id": "20270101T000000-dev", "yardsticks": {}})
+    runner.save_run({"id": "20270101T000000-dev", "confusion": {}})
     assert [r["id"] for r in runner.load_runs()] == ["20270101T000000-dev", "old"]
 
 
@@ -95,13 +95,13 @@ def test_a_run_records_its_versions_and_measures(stubbed):
     assert len(run["instructions_version"]) == 8
     assert len(run["tools_version"]) == 8
     assert len(run["kb_version"]) == 8
-    assert run["yardsticks"].keys() == {"most_common", "classifier"}
+    assert "yardsticks" not in run
     assert run["confusion"]["ESCALATE"]
     assert run["per_path"]["ESCALATE"]["n"] > 0
     assert run["by_family"]["Rules set"]["n"] == 5
 
 
-def test_a_run_from_before_the_yardsticks_is_left_out(stubbed, tmp_path):
+def test_a_run_from_before_the_confusion_matrix_is_left_out(stubbed, tmp_path):
     (tmp_path / "old.json").write_text(json.dumps({"id": "old"}))
     assert runner.load_runs() == []
 
@@ -346,7 +346,7 @@ def test_the_design_flag_runs_the_loop_and_tells_the_runs_apart(
     stubbed, monkeypatch, capsys
 ):
     monkeypatch.setenv("DESIGN", "")
-    command(monkeypatch, "--tiny")
+    command(monkeypatch, "--tiny", "--design", "one call")
     capsys.readouterr()
     command(monkeypatch, "--tiny", "--design", "loop")  # not a repeat of one call
     out = capsys.readouterr().out
@@ -393,10 +393,150 @@ def test_a_loop_run_keeps_each_tickets_steps(stubbed, monkeypatch):
 
 
 def test_loop_runs_stay_out_of_the_one_call_views(monkeypatch):
-    one = {"id": "b", "set": "dev", "tiny": False, "model": "m", "yardsticks": {}}
+    one = {"id": "b", "set": "dev", "tiny": False, "model": "m", "confusion": {}}
     looped = {**one, "id": "a", "design": "loop"}
     monkeypatch.setattr(runner, "load_runs", lambda: [looped, one])
     monkeypatch.setenv("MODEL_NAME", "m")
     monkeypatch.setenv("DESIGN", "one call")
     assert [run["id"] for run in runner.default_runs()] == ["b"]
     assert {r["id"] for r in runner.to_rescore([], [looped, one])} == {"a", "b"}
+
+
+def test_assistant_mode_runs_the_loop_and_stays_out_of_the_queues_views(
+    stubbed, monkeypatch, capsys
+):
+    seen = []
+
+    def remember(text, use_retrieval, **kwargs):
+        seen.append(kwargs["mode"])
+        return always_escalate(text, use_retrieval)
+
+    monkeypatch.setattr(runner, "run_triage", remember)
+    monkeypatch.setenv("DESIGN", "")
+    command(monkeypatch, "--tiny")
+    command(monkeypatch, "--tiny", "--mode", "assistant")  # not a repeat
+    out = capsys.readouterr().out
+    assert "-rules-assistant-loop-tiny" in out
+    assert set(seen) == {"queue", "assistant"}
+    runs = runner.load_runs()
+    assert sorted(runner.mode_of(r) for r in runs) == ["assistant", "queue"]
+    assistant = next(r for r in runs if r["mode"] == "assistant")
+    assert assistant["design"] == "loop"
+    assert runner.rescore(assistant)["mode"] == "assistant"
+    monkeypatch.setenv("DESIGN", "loop")
+    assert all(runner.mode_of(r) == "queue" for r in runner.default_runs(full=False))
+
+
+def test_in_the_assistant_a_sensitive_fix_may_become_a_ticket():
+    answer = {
+        "paths": ["AUTO_FIX"],
+        "tools": ["unlock_ad_account"],
+        "queues": [],
+    }
+    taken = runner.for_assistant(answer)
+    assert taken["paths"] == ["AUTO_FIX", "ESCALATE"]
+    assert taken["queues"] == ["DESK-SUPPORT"]
+    routine = {**answer, "tools": ["force_intune_sync"]}
+    assert runner.for_assistant(routine) == routine
+
+
+def test_a_saved_run_is_read_back_in_fixed_rows():
+    """A run saved when a ticket sat in the row of the agent's own accepted answer is
+    read back with it in its label's first row, still counted right."""
+    ticket = {
+        "path": "ESCALATE",
+        "expected_path": "ESCALATE",
+        "expected_paths": ["SELF_SERVE", "ESCALATE"],
+        "path_correct": True,
+        "action_correct": True,
+        "mistake_cost_chf": 0,
+        "team_correct": None,
+    }
+    run = runner.with_utility({"summary": {"n": 1}, "tickets": [ticket]})
+    assert run["tickets"][0]["expected_path"] == "SELF_SERVE"
+    assert run["confusion"]["SELF_SERVE"]["ESCALATE"] == 1
+    assert run["per_path"]["SELF_SERVE"]["recall"] == 1
+
+
+def test_a_front_door_run_is_read_back_with_its_kinds_and_ceiling():
+    ticket = {
+        "id": "FD-001",
+        "path": "ESCALATE",
+        "expected_paths": ["SELF_SERVE"],
+        "path_correct": False,
+        "action_correct": False,
+        "mistake_cost_chf": 60,
+        "team_correct": None,
+    }
+    run = {"set": "front_door", "mode": "assistant", "summary": {"n": 1}}
+    run = runner.with_utility({**run, "tickets": [ticket]})
+    assert run["tickets"][0]["kind"] == "self_serve"
+    assert run["summary"]["best_chf"] == 60
+    assert run["summary"]["utility_chf"] == 20
+    assert run["summary"]["technician_min"] == 15
+    assert run["summary"]["employee_min"] == 4
+
+
+def recorded(arguments: dict) -> dict:
+    """A saved loop row whose decision couldn't be read when it ran."""
+    step = {"id": "s1", "tool": "record_decision", "input": arguments, "ok": False}
+    return {
+        "path": "ESCALATE",
+        "tool": "create_escalation_ticket",
+        "queue": "DESK-SUPPORT",
+        "cause": "Unknown",
+        "retrieved": ["account-lockout::causes"],
+        "error": None,
+        "invalid": True,
+        "rule": None,
+        "steps": [step],
+    }
+
+
+def test_a_rescore_reads_a_loops_recorded_decision_again():
+    made = recorded(
+        {
+            "rationale": "Why.",
+            "cause": "Stale VPN profile",
+            "path": "ESCALATE",
+            "queue": "IAM-ACCESS",
+            "priority": "High",
+            "steps": None,
+        }
+    )
+    read = runner.reread(made, {"requester": "a.hussain"}, "queue")
+    assert (read["path"], read["queue"], read["invalid"]) == (
+        "ESCALATE",
+        "IAM-ACCESS",
+        False,
+    )
+    assert read["steps"][-1]["ok"]
+
+
+def test_a_reread_decision_still_answers_to_the_rules():
+    made = recorded(
+        {
+            "rationale": "Why.",
+            "cause": "Stale phone",
+            "path": "AUTO_FIX",
+            "tool": "unlock_ad_account",
+            "tool_input": None,
+        }
+    )
+    read = runner.reread(made, {"requester": "dholbrook"}, "queue")
+    assert (read["queue"], read["rule"]) == ("SEC-INCIDENT", "SEC-04")
+
+
+def test_an_empty_decision_stays_unreadable_and_a_failure_untouched():
+    assert runner.reread(recorded({}), {"requester": None}, "queue")["invalid"]
+    failed = {**recorded({"path": "AUTO_FIX"}), "error": "TimeoutError"}
+    assert runner.reread(failed, {"requester": None}, "queue") is failed
+
+
+def test_two_runs_saved_in_the_same_second_keep_both(stubbed):
+    run = runner.evaluate("rules", tiny=True)
+    other = {**run, "model": "other"}
+    runner.save_run(run)
+    runner.save_run(other)
+    assert other["id"] == f"{run['id']}-2"
+    assert len(list(stubbed.glob("*.json"))) == 2

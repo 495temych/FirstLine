@@ -5,6 +5,9 @@ tickets never appear. The desk hands them out like a real morning's mix, the old
 each kind of request in turn. The agent works each one with the same call the
 Scoreboard measures, and only proposes. Nothing runs until a technician approves.
 
+A ticket the Assistant couldn't close arrives here too, once the employee confirms it:
+it carries the Assistant's decision and handover, and waits for the same review.
+
 Every step is saved in Supabase as it happens, through `backend/store.py`, and the
 board reads it back when the backend starts. Tickets left unfinished go back to the
 agent then, and a ticket with a decision is never triaged again.
@@ -26,10 +29,12 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from agent import actions, config, tracing
 from agent.decision import DEFAULT_PRIORITY
+from agent.models import in_flight
+from agent.retrieval import bar
 from agent.tool_schemas import ESCALATION_TOOL, QUEUES
-from agent.triage import run_triage
-from backend.store import REVIEWER, MemoryStore, Proposal, Saved, Store
-from evals import retrieval_score, runner, scoring
+from agent.triage import follow, triage_steps
+from backend.store import REVIEWER, Arrival, MemoryStore, Proposal, Saved, Store
+from evals import retrieval_score, runner, scoring, utility
 from evals.import_tickets import family_of
 
 SOURCE_SPLIT = "dev"  # the service desk's tickets, never the held-out ones
@@ -51,9 +56,14 @@ DECISION_FIELDS = (
     "priority",
     "summary",
     "retrieved",
+    "rule",
 )
 
 Submit = Callable[[Callable[[], None]], object]
+# The batch note that marks a ticket the Assistant opened, not one from the desk.
+FROM_ASSISTANT = "assistant"
+# The Assistant's priorities, as the desk names them.
+DESK_PRIORITY = {"P1-Critical": "critical", "P2-High": "high", "P3-Normal": "medium"}
 
 
 class Review(BaseModel):
@@ -95,7 +105,15 @@ def card(ticket: dict, user: dict, batch: str) -> dict:
             "office": user.get("office"),
             "device": device.get("id"),
         },
+        "origin": "desk",
+        # What the Assistant handed over, for a ticket it opened.
+        "handover": None,
         "state": "queued",
+        # The graph's steps this ticket has finished, as it travels them.
+        "steps": [],
+        # The loop's calls, as the agent makes them, for the live route and its
+        # replay. Kept in memory only, so a restart drops them.
+        "calls": [],
         "decision": None,
         "agent_seconds": None,
         "cost_chf": None,
@@ -103,6 +121,46 @@ def card(ticket: dict, user: dict, batch: str) -> dict:
         "trace_url": None,
         "review": None,
         "error": None,
+    }
+
+
+def now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def handed_over(record: dict, user: dict, priority: str | None) -> dict:
+    """A ticket the Assistant opened, as the board shows it: the employee's words,
+    waiting for a technician to check where the Assistant sent it. `record` has its
+    id, batch, text, requester and when it arrived."""
+    title, _, rest = record["text"].partition("\n")
+    ticket = {
+        "id": record["id"],
+        "title": title[:80],
+        "description": rest.strip() or record["text"],
+        "priority": DESK_PRIORITY.get(priority or "", "medium"),
+        "sla_plan": "Opened in the Assistant",
+        "submitted_at": record["arrived_at"],
+        "applications": [],
+        "requester": record["requester"],
+    }
+    return {**card(ticket, user, record["batch"]), "origin": FROM_ASSISTANT}
+
+
+def from_assistant(values: dict) -> Proposal:
+    """An Assistant run that ended in a ticket, as a decision for the Queue: where it
+    sent the ticket, with the diagnosis behind it. A declined fix or self-serve steps
+    that didn't work end in a ticket too, so the path is always an escalation."""
+    sent = values.get("ticket_draft") or values.get("tool_input") or {}
+    result = values["tool_result"] or {}
+    proposal = proposal_of(values, values["response_time_sec"] or 0, None)
+    return {
+        **proposal,
+        "path": "ESCALATE",
+        "tool": None,
+        "tool_input": None,
+        "queue": result.get("queue") or sent.get("queue"),
+        "priority": result.get("priority") or sent.get("priority"),
+        "summary": sent.get("summary"),
     }
 
 
@@ -129,7 +187,9 @@ def decision_of(result: dict) -> dict:
 def cost_usd(usage: dict | None) -> float | None:
     usage = usage or {}
     return config.cost_usd(
-        config.model_name(), usage.get("input_tokens", 0), usage.get("output_tokens", 0)
+        config.queue_model(),
+        usage.get("input_tokens", 0),
+        usage.get("output_tokens", 0),
     )
 
 
@@ -146,12 +206,47 @@ def proposal_of(result: dict, seconds: float, trace_id: str | None) -> Proposal:
         "priority": decision["priority"],
         "summary": decision["summary"],
         "retrieved": decision["retrieved"],
-        "model": config.model_name(),
+        "model": config.queue_model(),
         "version": runner.version(),
         "trace_id": trace_id,
         "cost_usd": cost_usd(result["usage"]),
         "latency_ms": round(seconds * 1000),
         "rule": result["rule"],
+    }
+
+
+@cache
+def track_records(model: str) -> tuple[dict[str, dict], str | None]:
+    """How often the agent was right when it named each cause, on the newest full
+    development run of this model in the Queue's mode: a record it earned, not a
+    confidence it reports."""
+    run = runner.newest_full(SOURCE_SPLIT, model)
+    if run is None:
+        return {}, None
+    records: dict[str, dict] = {}
+    for row in run["tickets"]:
+        if not row.get("cause"):
+            continue
+        seen = records.setdefault(row["cause"], {"right": 0, "n": 0})
+        seen["n"] += 1
+        seen["right"] += bool(row["action_correct"])
+    return records, run["id"]
+
+
+def track_record(cause: str | None, path: str | None = None) -> dict | None:
+    """The agent's record when it named this cause before, with the run it's from.
+    For a fix or self-serve steps, it says whether the record clears the bar to
+    automate that the utility matrix sets (`evals/utility.py`)."""
+    records, source = track_records(config.queue_model())
+    found = records.get(cause) if cause else None
+    if not found:
+        return None
+    automated = path in scoring.AUTOMATED
+    return {
+        **found,
+        "source": source,
+        "bar": utility.bars("queue")["bar"] if automated else None,
+        "clears": utility.clears(found, "queue") if automated else None,
     }
 
 
@@ -161,7 +256,10 @@ def decided(proposal: Proposal) -> dict:
     trace_id = proposal["trace_id"]
     latency = proposal["latency_ms"]
     return {
-        "decision": {field: proposal[field] for field in DECISION_FIELDS},
+        "decision": {
+            **{field: proposal.get(field) for field in DECISION_FIELDS},
+            "track": track_record(proposal["cause"], proposal["path"]),
+        },
         "agent_seconds": None if latency is None else round(latency / 1000, 1),
         "cost_chf": None if usd is None else usd * scoring.USD_TO_CHF,
         "trace_id": trace_id,
@@ -169,9 +267,8 @@ def decided(proposal: Proposal) -> dict:
     }
 
 
-def restored(record: Saved, ticket: dict, user: dict) -> dict:
-    """A ticket on the board again, as the record left it."""
-    shown = card(ticket, user, record["batch"])
+def restored(record: Saved, shown: dict) -> dict:
+    """A ticket on the board again, as the record left it. `shown` is its card."""
     unfinished = record["state"] in UNFINISHED
     shown["state"] = "queued" if unfinished else record["state"]
     shown["error"] = record["error"]
@@ -221,9 +318,28 @@ NO_ACTION = {
 }
 
 
+def routed(ticket: dict, review: Review) -> dict:
+    """A ticket the Assistant opened already exists, so a technician's decision only
+    confirms its team, moves it, or takes it back to the desk."""
+    if review.verdict == "rejected":
+        return {"detail": NO_ACTION["rejected"]}
+    if review.verdict == "corrected":
+        return {
+            "detail": f"Ticket {ticket['id']} moved to {review.queue}.",
+            "queue": review.queue,
+        }
+    queue = ticket["decision"]["queue"]
+    return {
+        "detail": f"Ticket {ticket['id']} confirmed for {queue}, who have it now.",
+        "queue": queue,
+    }
+
+
 def carry_out(ticket: dict, review: Review, ledger: actions.Ledger) -> dict:
     """What happens once a technician decides. Every action here is simulated, and
     runs once: a second attempt, after a restart, returns the first outcome."""
+    if ticket["origin"] == FROM_ASSISTANT:
+        return routed(ticket, review)
     action = action_of(ticket, review)
     if action is None:
         reason = (
@@ -248,7 +364,7 @@ def batch_cap_chf() -> float:
 def estimate_chf(tickets: int) -> float | None:
     """What triaging `tickets` should cost on today's model, as the evaluations
     estimate a run: the dearest saved run's cost per ticket, or a typical call's."""
-    return runner.estimate_chf(config.model_name(), tickets, _saved_runs())
+    return runner.estimate_chf(config.queue_model(), tickets, _saved_runs())
 
 
 def afford(tickets: int) -> float:
@@ -257,7 +373,7 @@ def afford(tickets: int) -> float:
     if cost is None:
         raise HTTPException(
             409,
-            f"{config.model_name()} has no price, so this batch's cost can't be "
+            f"{config.queue_model()} has no price, so this batch's cost can't be "
             "stated before it starts. Choose a model with a price.",
         )
     if cost > cap:
@@ -306,6 +422,38 @@ def steps_of(observations: list[dict]) -> list[dict]:
     return steps
 
 
+CALL_TEXT = 160  # characters of a call's result the route shows
+
+
+def calls_of(steps: list[dict]) -> list[dict]:
+    """The loop's calls, short enough to send every second while a batch runs."""
+    return [
+        {
+            "id": s["id"],
+            "turn": s["turn"],
+            "tool": s["tool"],
+            "input": s["input"],
+            "result": s["result"][:CALL_TEXT],
+            "ok": s["ok"],
+            "time_sec": s["time_sec"],
+        }
+        for s in steps
+    ]
+
+
+def triage(
+    text: str,
+    use_retrieval: bool,
+    ticket: dict,
+    on_step: Callable[[str], None],
+    on_update: Callable[[str, dict], None] | None = None,
+) -> dict:
+    """One Queue ticket through the agent, telling `on_step` each node it finishes."""
+    requester = ticket["requester"]["id"]
+    steps = triage_steps(text, use_retrieval, requester, "queue", ticket["id"])
+    return follow(steps, on_step, on_update)
+
+
 class Board:
     """The tickets on the board, in dispatch order, and the work on them."""
 
@@ -319,19 +467,40 @@ class Board:
         """Read the record back after a restart, and finish what was left."""
         desk = {t["id"]: t for t in retrieval_score.load_split(SOURCE_SPLIT)}
         users = staff()
-        records = [r for r in store.tickets() if r["id"] in desk]
+        records = [
+            r
+            for r in store.tickets()
+            if r["id"] in desk or (r["note"] == FROM_ASSISTANT and r["decision"])
+        ]
         batches = {
             b: i for i, b in enumerate(dict.fromkeys(r["batch"] for r in records))
         }
-        records.sort(key=lambda r: (batches[r["batch"]], dispatch_order(desk[r["id"]])))
+
+        def shown(r: Saved) -> dict:
+            if r["id"] not in desk:
+                decision = r["decision"] or {}
+                user = users.get(r["requester"], {})
+                arrival = {
+                    "id": r["id"],
+                    "batch": r["batch"],
+                    "text": r["text"],
+                    "requester": r["requester"],
+                    "arrived_at": r["arrived_at"],
+                }
+                return restored(r, handed_over(arrival, user, decision.get("priority")))
+            ticket = desk[r["id"]]
+            return restored(
+                r, card(ticket, users.get(ticket["requester"], {}), r["batch"])
+            )
+
         with self._lock:
             self.store = store
-            self.tickets = {
-                r["id"]: restored(
-                    r, desk[r["id"]], users.get(desk[r["id"]]["requester"], {})
-                )
-                for r in records
-            }
+            self.tickets = {r["id"]: shown(r) for r in records}
+            ordered = sorted(
+                self.tickets.values(),
+                key=lambda t: (batches[t["batch"]], dispatch_order(t)),
+            )
+            self.tickets = {t["id"]: t for t in ordered}
         unfinished = [r["id"] for r in records if r["state"] in UNFINISHED]
         for ticket_id in unfinished:
             self._submit(lambda ticket_id=ticket_id: self.work(ticket_id))
@@ -374,6 +543,42 @@ class Board:
             self._submit(lambda ticket_id=ticket["id"]: self.work(ticket_id))
         return [t["id"] for t in taken]
 
+    def hand_over(self, number: str, values: dict) -> dict:
+        """Put a ticket the Assistant opened on the board, waiting for a technician.
+        `values` is the Assistant run's state. Once only: a ticket already on the
+        board is returned as it is."""
+        requester = (values.get("requester") or {}).get("id", "")
+        proposal = from_assistant(values)
+        with self._lock:
+            if number in self.tickets:
+                return dict(self.tickets[number])
+            arrival: Arrival = {
+                "id": number,
+                "text": values["query"],
+                "requester": requester,
+            }
+            batch = self.store.add_batch(FROM_ASSISTANT, [arrival])
+            self.store.decided(number, proposal)
+            record = {**arrival, "batch": batch, "arrived_at": now()}
+            user = staff().get(requester, {})
+            shown = handed_over(record, user, proposal["priority"])
+            shown.update(state="review", handover=values.get("handover"))
+            shown.update(decided(proposal))
+            self.tickets[number] = shown
+            return dict(shown)
+
+    def _step(self, ticket_id: str, node: str) -> None:
+        """Note a step the agent finished on this ticket, for the live route."""
+        with self._lock:
+            self.tickets[ticket_id]["steps"] = [*self.tickets[ticket_id]["steps"], node]
+
+    def _calls(self, ticket_id: str, node: str, update: dict) -> None:
+        """Keep the loop's calls so far, after each of its turns."""
+        if node != "investigate" or "steps" not in update:
+            return
+        with self._lock:
+            self.tickets[ticket_id]["calls"] = calls_of(update["steps"])
+
     def _update(self, ticket_id: str, **fields: object) -> dict:
         with self._lock:
             self.tickets[ticket_id].update(fields)
@@ -393,12 +598,12 @@ class Board:
                 metadata={"ticket": ticket_id},
                 trace_id=trace_id,
             ):
-                result = run_triage(
+                result = triage(
                     f"{ticket['title']}\n\n{ticket['description']}",
                     use_retrieval=True,
-                    requester=ticket["requester"]["id"],
-                    mode="queue",
-                    ticket_id=ticket_id,
+                    ticket=ticket,
+                    on_step=lambda node: self._step(ticket_id, node),
+                    on_update=lambda node, update: self._calls(ticket_id, node, update),
                 )
             elapsed = time.perf_counter() - started
         except Exception as exc:  # the batch carries on without this ticket
@@ -458,10 +663,12 @@ class Board:
         """Every ticket, the count in each state, and how the batch went."""
         with self._lock:
             tickets = [dict(t) for t in self.tickets.values()]
-        reviews = [t["review"] for t in tickets if t["review"]]
-        timed = [t["agent_seconds"] for t in tickets if t["agent_seconds"] is not None]
+        # The batch's figures count the desk's tickets: the Assistant's arrive worked.
+        batch = [t for t in tickets if t["origin"] == "desk"]
+        reviews = [t["review"] for t in batch if t["review"]]
+        timed = [t["agent_seconds"] for t in batch if t["agent_seconds"] is not None]
         approved = sum(r["verdict"] == "approved" for r in reviews)
-        model_cost = sum(t["cost_chf"] or 0 for t in tickets)
+        model_cost = sum(t["cost_chf"] or 0 for t in batch)
         at_desk = len(self.waiting_at_desk())
         return {
             "tickets": tickets,
@@ -471,6 +678,8 @@ class Board:
             "batch_estimate_chf": estimate_chf(min(BATCH_SIZE, at_desk) or BATCH_SIZE),
             "batch_cap_chf": batch_cap_chf(),
             "queues": QUEUES,
+            # A playbook's match counts as sure from here, for the live route's badge.
+            "match_bar": bar().sure,
             "value": {
                 "model_cost_chf": model_cost,
                 "agent_seconds": sum(timed) / len(timed) if timed else None,
@@ -485,7 +694,9 @@ class Board:
         }
 
 
-_workers = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="queue")
+_workers = ThreadPoolExecutor(
+    max_workers=in_flight(config.queue_model(), WORKERS), thread_name_prefix="queue"
+)
 board = Board(_workers.submit)
 router = APIRouter()
 

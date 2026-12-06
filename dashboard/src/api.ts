@@ -1,6 +1,7 @@
-import type { Person } from "./people";
+import type { Matrix } from "./barReport";
+import type { Person, RuleOverride } from "./people";
 import type { Benchmark } from "./benchmark";
-import type { Harness, HarnessTicket } from "./harnessData";
+import type { Knowledge, Safety } from "./inside";
 export type Path =
   "SELF_SERVE" | "AUTO_FIX" | "ESCALATE" | "OUT_OF_SCOPE" | "NO_TOOLS";
 
@@ -27,7 +28,8 @@ export type {
   ToolResult,
   TriageExample,
 } from "./run";
-import type { Gate, Run, TriageExample } from "./run";
+import { DEMO, demoServer, loadSnapshot } from "./demo";
+import type { Gate, Handover, Run, TriageExample } from "./run";
 
 export interface Decisions {
   n: number;
@@ -39,9 +41,18 @@ export interface Decisions {
   team_margin: number | null;
   mistake_cost_chf: number;
   kappa: number | null;
+  /** The mean of each path's recall, so a rare path counts as much as a common one. */
+  balanced_accuracy?: number | null;
 }
 
 export interface Summary extends Decisions {
+  /** What the run's decisions were worth on the utility matrix, in CHF. */
+  utility_chf?: number;
+  /** The most the run could have been worth, every ticket right. */
+  best_chf?: number;
+  /** In the Assistant, the minutes its decisions saved the technician and the employee. */
+  technician_min?: number;
+  employee_min?: number;
   cause_accuracy: number | null;
   retrieval_accuracy: number;
   automation_rate: number;
@@ -68,6 +79,11 @@ export interface ScoredTicket {
   queue: string | null;
   action_correct: boolean;
   mistake_cost_chf: number;
+  /** What the decision was worth on the utility matrix, in CHF. */
+  utility_chf?: number;
+  /** The most it could have been worth: right, on the best path allowed. */
+  best_chf?: number;
+  cause?: string | null;
   error: string | null;
 }
 
@@ -84,7 +100,12 @@ export interface Evaluation {
   version: string;
   kb_version: string;
   summary: Summary;
-  yardsticks: { most_common: Decisions; classifier: Decisions };
+  /** Which workload ran it: the Queue's batch, or the Assistant's
+   * conversation. Absent on runs from before the Assistant had its own. */
+  mode?: "queue" | "assistant";
+  /** One call, or the loop of lookups. Absent means one call. */
+  design?: "one call" | "loop";
+  sliced_from?: number; // a Queue run cut to what the Assistant hands over
   confusion: Record<string, Record<string, number>>;
   per_path: Record<string, PathMeasures>;
   by_difficulty: Record<string, Summary>;
@@ -163,11 +184,17 @@ export interface PathResult {
 }
 
 export interface RetrievalView {
-  sets: { dev: ScoredSet | null; unseen_dev: ScoredSet | null };
-  history: Pick<
+  sets: {
+    dev: ScoredSet | null;
+    unseen_dev: ScoredSet | null;
+    front_door?: ScoredSet | null;
+  };
+  history: (Pick<
     RetrievalRun,
     "id" | "date" | "set" | "kb_version" | "summary"
-  >[];
+  > & {
+    embedding_model?: string;
+  })[];
   questions: Record<Measure, string>;
   floors: Partial<Record<Measure, number>>;
   rule: {
@@ -191,47 +218,19 @@ export interface SearchResult {
   given: (RetrievedUnit & { highlights: { text: string; score: number }[] })[];
 }
 
-export interface Layer {
-  n: number;
-  share: number;
-  share_margin: number;
-  review_minutes: number;
-  model_chf: number;
-  bill_chf: number;
-  catch_rate: number;
-  mistakes_chf: number;
-  break_even: number;
-  catch_needed: number | null;
-  minutes_saved: number;
-  time_chf: number;
-  net_chf: number;
-  net_low: number;
-  net_high: number;
-  per_year_chf: number;
-  net_none_caught: number;
-  net_all_caught: number;
-}
-
-export interface Rates {
-  minutes_by_hand: number;
-  chf_per_hour: number;
-  catch_rate: number;
-}
-
-export interface BusinessCase {
-  assumptions: Rates & {
-    review_minutes: number;
-    tickets_per_year: number;
-    mistakes: { security: number; wrong: number; minor: number };
-  };
-  rates: Rates;
-  projected: (Layer & { source: string; model: string }) | null;
-  observed: (Layer & { wrong: number; slipped: number }) | null;
-}
+import type { RoiInputs } from "./roi";
+import type { AgentView, ToolInfo } from "./agentView";
+import type { Minutes } from "./minutes";
 
 export interface Evaluations {
   runs: Evaluation[];
   costs: { security: number; wrong: number; minor: number };
+  /** Each workload's utility matrix and the bar it implies. */
+  matrices: Record<"assistant" | "queue", Matrix>;
+  /** The Assistant's minutes saved per outcome, [technician, employee]. */
+  minutes?: Minutes;
+  /** The model each workload runs on, whose runs a tab's figures stand on. */
+  models: { queue: string; assistant: string };
 }
 
 export interface Answer {
@@ -296,6 +295,18 @@ export interface QueueDecision {
   priority: string | null;
   summary: string | null;
   retrieved: { doc: string; section: string | null; score: number }[];
+  /** A rule in code that changed the model's proposal, or null. */
+  rule: RuleOverride | null;
+  /** How often the agent was right when it named this cause on development
+   * tickets: a record it earned, or null with no run to read it from. */
+  track: {
+    right: number;
+    n: number;
+    source: string;
+    /** For a fix or steps: the bar to automate, and whether it clears it. */
+    bar?: number | null;
+    clears?: boolean | null;
+  } | null;
 }
 
 export interface QueueReview {
@@ -305,6 +316,18 @@ export interface QueueReview {
   note: string;
   outcome: { detail: string; ticket_number?: string; queue?: string };
   at: string;
+}
+
+/** One call the agent's loop made on a Queue ticket, as the route draws it. */
+export interface QueueCall {
+  id: string;
+  turn: number;
+  tool: string;
+  input: Record<string, unknown>;
+  /** The call's result, cut short. */
+  result: string;
+  ok: boolean;
+  time_sec: number;
 }
 
 export interface QueueTicket {
@@ -323,7 +346,16 @@ export interface QueueTicket {
     office: string | null;
     device: string | null;
   };
+  /** "assistant" when an employee confirmed it in the Assistant, which had already
+   * worked it; "desk" when it came in a batch. */
+  origin: "desk" | "assistant";
+  /** What the Assistant handed over, for a ticket it opened, until a restart. */
+  handover: Handover | null;
   state: QueueState;
+  /** The graph's steps finished so far, as the agent travels them. */
+  steps: string[];
+  /** The loop's calls so far, kept in memory, so empty after a restart. */
+  calls: QueueCall[];
   decision: QueueDecision | null;
   agent_seconds: number | null;
   cost_chf: number | null;
@@ -351,6 +383,8 @@ export interface QueueView {
   /** A batch estimated above this is refused. */
   batch_cap_chf: number;
   queues: string[];
+  /** A playbook's search match counts as sure from this score. */
+  match_bar: number;
   value: QueueValue;
 }
 
@@ -415,14 +449,6 @@ export interface Example {
   queue: string | null;
 }
 
-export interface ToolInfo {
-  name: string;
-  does: string;
-  tier: "routine" | "sensitive";
-  owner: string | null;
-  escalation: boolean;
-}
-
 export interface Overview {
   goal: {
     sentence: string;
@@ -440,7 +466,6 @@ export interface Overview {
     path_margin: number;
     cost_per_ticket_chf: number;
     time_per_ticket_sec: number;
-    classifier_path_accuracy: number;
   } | null;
   trunk: string[];
   lines: Line[];
@@ -468,7 +493,11 @@ export interface Overview {
   versions: Record<string, string>;
 }
 
+// The demo answers from recorded snapshots, with the same calls (demo.ts).
+const demo = DEMO ? demoServer(loadSnapshot) : undefined;
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  if (demo) return (await demo(url, init)) as T;
   const response = await fetch(url, init);
   if (response.ok) return (await response.json()) as T;
   const failure = (await response.json().catch(() => ({}))) as {
@@ -496,6 +525,8 @@ export const api = {
       model?: string;
       /** The most an Assistant run may spend looking things up. */
       assistant_limit_chf?: number;
+      /** The most lookups it may make before it must decide. */
+      assistant_max_lookups?: number;
     }>("/api/health"),
   startTriage: (
     text: string,
@@ -518,21 +549,12 @@ export const api = {
   tickets: () => request<LabelledTicket[]>("/api/tickets"),
   stats: () => request<Stats>("/api/stats"),
   overview: () => request<Overview>("/api/overview"),
+  agent: () => request<AgentView>("/api/agent"),
   retrieval: () => request<RetrievalView>("/api/retrieval"),
   benchmark: () => request<Benchmark>("/api/benchmark"),
-  harness: () => request<Harness>("/api/harness"),
-  harnessTicket: (id: string) =>
-    request<HarnessTicket>(`/api/harness/tickets/${id}`),
-  business: (rates?: Rates) =>
-    request<BusinessCase>(
-      rates
-        ? `/api/business?${new URLSearchParams({
-            minutes_by_hand: rates.minutes_by_hand.toString(),
-            chf_per_hour: rates.chf_per_hour.toString(),
-            catch_rate: rates.catch_rate.toString(),
-          }).toString()}`
-        : "/api/business",
-    ),
+  knowledge: () => request<Knowledge>("/api/knowledge"),
+  safety: () => request<Safety>("/api/safety"),
+  roi: () => request<RoiInputs>("/api/roi"),
   search: (text: string) =>
     post<SearchResult>("/api/retrieval/search", { text }),
   queue: () => request<QueueView>("/api/queue"),

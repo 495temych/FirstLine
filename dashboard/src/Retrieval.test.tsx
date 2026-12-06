@@ -56,10 +56,10 @@ it("opens with what search finds, on both kinds of family", async () => {
   render(<Retrieval />);
   expect(
     await screen.findByRole("heading", {
-      name: "Search finds the right playbook for 1 of 2 development tickets.",
+      name: /Search finds the right guide for 1 of 2 desk tickets, and rightly none for 1 of 2 unfamiliar problems/,
     }),
   ).toBeTruthy();
-  expect(screen.getByText(/For 1 of 2 tickets from families/)).toBeTruthy();
+  expect(screen.getByText(/Both workloads search the same way/)).toBeTruthy();
 });
 
 it("explains the bar with the gap the scores leave", async () => {

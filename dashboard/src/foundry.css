@@ -1,0 +1,191 @@
+/* FirstLine's theme, after Microsoft Foundry: Fluent 2 neutrals, Foundry's
+   purple, and a light and a dark mode. docs/BRAND.md says why.
+
+   This file is not in a cascade layer, so its tokens win over BoardUI's
+   (`styles/theme.css`) and over the old ones in `styles.css`. Dark mode is the
+   `dark` class on <html>, which `theme.ts` sets and BoardUI also reads. */
+
+:root {
+  color-scheme: light;
+
+  /* Foundry's purple, as one ramp. BoardUI's accent ramp points at it. */
+  --brand-50: #f3f0fe;
+  --brand-100: #e7e0fd;
+  --brand-200: #cfc1fb;
+  --brand-300: #b29cf9;
+  --brand-400: #9a7ff7;
+  --brand-500: #8263f2;
+  --brand-600: #6b4fd8;
+  --brand-700: #5a3fc0;
+  --brand-800: #48329a;
+  --brand-900: #372775;
+  --brand-950: #231849;
+
+  /* The frame: the header and sidebar are chrome, the page sits on a panel. */
+  --frame: #f5f5f5;
+  --nav-row: #ffffff;
+  --canvas: #fafafa;
+  --surface: #ffffff;
+  --sunken: #f5f5f5;
+  --portrait-bg: var(--brand-100);
+  --border: #e0e0e0;
+  --border-strong: #d1d1d1;
+  --ink: #242424;
+  --ink-2: #424242;
+  --ink-3: #616161;
+
+  /* Something you can do. Text and lines use --accent; a filled button uses
+     --accent-fill with --on-accent text. */
+  --accent: var(--brand-600);
+  --accent-hover: var(--brand-700);
+  --accent-fill: var(--brand-600);
+  --accent-fill-hover: var(--brand-700);
+  --accent-tint: var(--brand-50);
+  --on-accent: #ffffff;
+
+  /* A person decides, and nothing else. */
+  --gate: #f2b705;
+  --gate-tint: #fff8db;
+  --gate-ink: #6b4e00;
+  --danger: #c50f1f;
+  --danger-tint: #fdf3f4;
+  --trophy: #e8a317;
+  --quadrant: #dff0dc;
+
+  /* One colour per path. No tools is magenta, since purple now means "click". */
+  --self-serve: #107c10;
+  --self-serve-tint: #e6f3e6;
+  --auto-fix: #0f6f7a;
+  --auto-fix-tint: #dff1f2;
+  --escalate: #b5480e;
+  --escalate-tint: #fbe9df;
+  --out-of-scope: #5e6878;
+  --out-of-scope-tint: #eceef1;
+  --no-tools: #a3266f;
+  --no-tools-tint: #f9e8f2;
+
+  /* Series in a chart, by who made the model, as Foundry colours its bars. */
+  --series-1: #4f6bed;
+  --series-2: #8764b8;
+  --series-3: #0099bc;
+  --series-4: #2aa38c;
+  --series-5: #ca5010;
+  --series-6: #c239b3;
+
+  /* The dark slide that ends a deck stays dark in both modes. */
+  --band: #1b1a1f;
+  --band-ink: #ffffff;
+  --band-soft: #5c5966;
+
+  /* Fluent's shape: 4 px controls, 8 px cards, 12 px panels, round pills. */
+  --radius: 4px;
+  --radius-card: 8px;
+  --radius-panel: 12px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 8%);
+  --shadow-card-hover: 0 4px 8px rgb(0 0 0 / 12%);
+  --shadow-float: 0 8px 16px rgb(0 0 0 / 14%), 0 0 2px rgb(0 0 0 / 12%);
+  --topbar: var(--frame);
+
+  /* DM Sans and DM Mono, hosted with the app: one soft geometric family,
+     calm at table sizes, in Foundry's layout. BRAND.md says why. */
+  --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "DM Mono", ui-monospace, Consolas, monospace;
+  --font-inter: "DM Sans";
+  --font-mono-source: "DM Mono";
+
+  /* BoardUI follows the same theme. */
+  --color-accent-50: var(--brand-50);
+  --color-accent-100: var(--brand-100);
+  --color-accent-200: var(--brand-200);
+  --color-accent-300: var(--brand-300);
+  --color-accent-400: var(--brand-400);
+  --color-accent-500: var(--brand-500);
+  --color-accent-600: var(--brand-600);
+  --color-accent-700: var(--brand-700);
+  --color-accent-800: var(--brand-800);
+  --color-accent-900: var(--brand-900);
+  --color-accent-950: var(--brand-950);
+  --gradient-button-primary-default: linear-gradient(
+    var(--accent-fill),
+    var(--accent-fill)
+  );
+  --gradient-button-primary-hover: linear-gradient(
+    var(--accent-fill-hover),
+    var(--accent-fill-hover)
+  );
+  --gradient-button-primary-active: linear-gradient(
+    var(--brand-800),
+    var(--brand-800)
+  );
+  --color-background-primary-default: var(--surface);
+  --color-background-primary-hover: var(--sunken);
+  --color-background-secondary-default: var(--sunken);
+  --color-border-button-default: var(--border-strong);
+  --color-border-button-hover: var(--ink-3);
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--ink-3);
+  --color-text-tertiary: var(--ink-3);
+  --color-foreground-icon-primary: var(--ink);
+  --color-border-focus-ring: var(--accent);
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --frame: #0f0f0f;
+  --nav-row: #2b2b2b;
+  --canvas: #1f1f1f;
+  --surface: #141414;
+  --sunken: #292929;
+  --portrait-bg: #3a3550;
+  --border: #333333;
+  --border-strong: #525252;
+  --ink: #ffffff;
+  --ink-2: #d6d6d6;
+  --ink-3: #adadad;
+
+  --accent: var(--brand-300);
+  --accent-hover: var(--brand-200);
+  --accent-fill: var(--brand-600);
+  --accent-fill-hover: var(--brand-500);
+  --accent-tint: color-mix(in srgb, var(--brand-500) 22%, transparent);
+  --on-accent: #ffffff;
+
+  --gate: #f2b705;
+  --gate-tint: color-mix(in srgb, #f2b705 16%, transparent);
+  --gate-ink: #f8d66a;
+  --danger: #f1707b;
+  --danger-tint: color-mix(in srgb, #f1707b 16%, transparent);
+  --trophy: #efb937;
+  --quadrant: #274323;
+
+  --self-serve: #6ccb5f;
+  --self-serve-tint: color-mix(in srgb, #6ccb5f 16%, transparent);
+  --auto-fix: #4fc3cf;
+  --auto-fix-tint: color-mix(in srgb, #4fc3cf 16%, transparent);
+  --escalate: #f0905a;
+  --escalate-tint: color-mix(in srgb, #f0905a 16%, transparent);
+  --out-of-scope: #a3acba;
+  --out-of-scope-tint: color-mix(in srgb, #a3acba 16%, transparent);
+  --no-tools: #ee7fbf;
+  --no-tools-tint: color-mix(in srgb, #ee7fbf 16%, transparent);
+
+  --series-1: #637cee;
+  --series-2: #9473c0;
+  --series-3: #3bbaff;
+  --series-4: #4ec8af;
+  --series-5: #f0905a;
+  --series-6: #e27bd8;
+
+  --band: #0a0a0a;
+  --band-soft: #3d3d3d;
+
+  --shadow-card: none;
+  --shadow-card-hover: 0 4px 12px rgb(0 0 0 / 40%);
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 55%), 0 0 0 1px #333333;
+}
+
+/* Foundry's buttons are pills: BoardUI's Button, and the pages' own. */
+.button-press-motion {
+  border-radius: 999px;
+}

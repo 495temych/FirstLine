@@ -39,7 +39,7 @@ def run(monkeypatch):
     def start(blocks, retrieved, requester, mode: rules.Mode = "queue"):
         monkeypatch.setattr(g, "retrieve", lambda q: retrieved)
         llm = FakeLLM(blocks)
-        monkeypatch.setattr(g, "_get_llm", lambda: llm)
+        monkeypatch.setattr(g, "_get_llm", lambda _: llm)
         graph = g.build_graph(InMemorySaver())
         config: RunnableConfig = {"configurable": {"thread_id": "t"}}
         out = graph.invoke(g.initial_state("q", True, requester, mode), config)

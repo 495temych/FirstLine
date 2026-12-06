@@ -7,13 +7,21 @@ import {
   type ScoredSet,
   type SearchResult,
 } from "./api";
-import { dateTime, francs, percent, plainText, rate } from "./format";
+import { dateTime, percent, plainText, rate } from "./format";
 import { points } from "./points";
 import { ScoreBars, ScoreChart } from "./ScoreChart";
+import { Decision, Families } from "./RetrievalTables";
 import { useLoad } from "./useLoad";
+import { Loading } from "./motion/Loading";
 
 type Rule = RetrievalView["rule"];
 const two = (n: number) => n.toFixed(2);
+
+const SET_NAMES: Record<string, string> = {
+  dev: "Desk tickets",
+  unseen_dev: "Unfamiliar problems",
+  front_door: "Chat requests",
+};
 
 const MEASURES: { key: Measure; name: string; set: "dev" | "unseen_dev" }[] = [
   { key: "hit_rate", name: "Hit rate", set: "dev" },
@@ -35,25 +43,26 @@ function moved(view: RetrievalView, key: Measure, set: string) {
   return values.map((v) => rate(v)).join(" → ");
 }
 
+const found = (s?: ScoredSet["summary"]) =>
+  `${Math.round((s?.hit_rate ?? 0) * (s?.covered ?? 0)).toString()} of ${(s?.covered ?? 0).toString()}`;
+
 function Lede({ view }: Readonly<{ view: RetrievalView }>) {
+  const chat = view.sets.front_door?.summary;
   const dev = view.sets.dev?.summary;
   const unseen = view.sets.unseen_dev?.summary;
-  const hits = Math.round((dev?.hit_rate ?? 0) * (dev?.covered ?? 0));
   const quiet = Math.round(
     (1 - (unseen?.false_match_rate ?? 0)) * (unseen?.uncovered ?? 0),
   );
   return (
     <section className="how-goal" aria-labelledby="lede">
       <h2 id="lede">
-        Search finds the right playbook for {hits} of {dev?.covered ?? 0}{" "}
-        development tickets.
+        Search finds the right guide for{" "}
+        {chat ? `${found(chat)} chat requests and ` : ""}
+        {found(dev)} desk tickets, and rightly none for {quiet} of{" "}
+        {unseen?.uncovered ?? 0} unfamiliar problems.
       </h2>
-      <p>
-        For {quiet} of {unseen?.uncovered ?? 0} tickets from families with no
-        playbook, it correctly finds none. Each ticket is embedded with{" "}
-        <code>{view.embedding_model}</code> on this machine and compared with
-        every section of the knowledge base, so no model is called and every
-        number here is free to recompute.
+      <p className="quiet">
+        Both workloads search the same way · <code>{view.embedding_model}</code>
       </p>
     </section>
   );
@@ -362,82 +371,10 @@ function TrySearch({ rule }: Readonly<{ rule: Rule }>) {
   );
 }
 
-function Decision({ view }: Readonly<{ view: RetrievalView }>) {
-  const { with_search: on, without_search: off } = view.decision;
-  const cost = on
-    ? `, about ${francs(on.cost_per_ticket_chf * on.n)} on the development set`
-    : "";
-  const line = (r: NonNullable<typeof on>) =>
-    `${percent(r.path_accuracy)}, give or take ${percent(r.path_margin)}, on ${r.n.toString()} tickets`;
-  return (
-    <section className="how-section" aria-labelledby="decision">
-      <h2 id="decision">Does search change the decision?</h2>
-      <dl className="answers">
-        <dt>Right path with search</dt>
-        <dd>{on ? line(on) : "No development run is saved yet."}</dd>
-        <dt>Right path without it</dt>
-        <dd>
-          {off
-            ? line(off)
-            : `Not measured yet. With search off the agent answers in plain text, with no path to score. Measuring it needs a run where the decision gets no playbook${cost}.`}
-        </dd>
-      </dl>
-      {on && (
-        <p className="caption">
-          From run <code>{on.run}</code>.
-        </p>
-      )}
-    </section>
-  );
-}
-
-function Families({ view }: Readonly<{ view: RetrievalView }>) {
-  const families = [view.sets.dev, view.sets.unseen_dev].flatMap((set) =>
-    Object.entries(set?.by_family ?? {}),
-  );
-  return (
-    <section className="how-section" aria-labelledby="families">
-      <h2 id="families">By family</h2>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              {[
-                "Family",
-                "Playbook",
-                "Tickets",
-                "Hit rate",
-                "False matches",
-              ].map((name) => (
-                <th key={name} scope="col">
-                  {name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {families.map(([code, family]) => (
-              <tr key={code}>
-                <td>{family.name}</td>
-                <td>
-                  <code>{family.doc ?? "None"}</code>
-                </td>
-                <td>{family.n}</td>
-                <td>{rate(family.hit_rate)}</td>
-                <td>{rate(family.false_match_rate)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
 function SavedScores({ view }: Readonly<{ view: RetrievalView }>) {
   return (
     <section className="how-section" aria-labelledby="saved">
-      <h2 id="saved">Every saved score</h2>
+      <h2 id="saved">Across runs</h2>
       <div className="table-scroll">
         <table>
           <thead>
@@ -445,6 +382,7 @@ function SavedScores({ view }: Readonly<{ view: RetrievalView }>) {
               {[
                 "Date",
                 "Set",
+                "Embedding model",
                 "Knowledge base",
                 "Tickets",
                 ...MEASURES.map((m) => m.name),
@@ -459,8 +397,9 @@ function SavedScores({ view }: Readonly<{ view: RetrievalView }>) {
             {[...view.history].reverse().map((h) => (
               <tr key={h.id}>
                 <td>{dateTime(h.date)}</td>
+                <td>{SET_NAMES[h.set] ?? h.set}</td>
                 <td>
-                  {h.set === "dev" ? "development" : "unseen, development"}
+                  <code>{h.embedding_model ?? "all-MiniLM-L6-v2"}</code>
                 </td>
                 <td>
                   <code>{h.kb_version}</code>
@@ -481,6 +420,8 @@ function SavedScores({ view }: Readonly<{ view: RetrievalView }>) {
   );
 }
 
+/** Knowledge retrieval: try a search, browse what it searches, and, folded
+ * below, how well it finds the right guide. */
 export function Retrieval() {
   const { data: view, error } = useLoad(api.retrieval);
   if (error) {
@@ -490,7 +431,7 @@ export function Retrieval() {
       </p>
     );
   }
-  if (!view) return <p className="waiting">Loading retrieval scores…</p>;
+  if (!view) return <Loading label="Loading retrieval scores" />;
   if (!view.sets.dev && !view.sets.unseen_dev) {
     return (
       <p className="notice">
@@ -503,12 +444,12 @@ export function Retrieval() {
   return (
     <div className="how">
       <Lede view={view} />
-      <WhyTheBar view={view} />
       <TrySearch rule={view.rule} />
-      <Measures view={view} />
-      <Decision view={view} />
-      <Families view={view} />
       <SavedScores view={view} />
+      <Measures view={view} />
+      <Families view={view} />
+      <Decision view={view} />
+      <WhyTheBar view={view} />
     </div>
   );
 }

@@ -1,10 +1,10 @@
 """Runs the agent over a labelled set, scores it and saves the result.
 
-`uv run -m evals` runs the rules set. `--set` picks another set, such as `dev` or
-`unseen_dev`. `--tiny` runs only the rules set's five trial tickets, and `--sample` a
-few tickets from each family of an imported practice set. `--design loop` runs the
-loop of lookups instead of one call. Each run also scores the two yardsticks, for
-free. Results go to data/evals/runs/.
+`uv run -m evals` runs the rules set. `--set` picks another set, such as `dev`,
+`unseen_dev` or `front_door`. `--tiny` runs only a hand-written set's five trial
+tickets, and `--sample` a few tickets from each family of an imported practice set.
+`--design "one call"` runs one call, the control, instead of the loop. Results go to
+data/evals/runs/.
 
 A run states its estimated cost first. It stops above the spending cap unless
 `--max-chf` allows more, and it won't repeat a saved run unless `--again` is passed.
@@ -18,16 +18,24 @@ import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from functools import cache
+from typing import get_args
 
-from agent import config, run_triage, tracing
-from agent.decision import DECISION_TOOL, UNREADABLE
-from agent.models import MODELS
-from agent.tool_schemas import TOOL_POLICY, TOOLS
-from evals import retrieval_score, scoring, yardsticks
+from agent import config, loop, records, rules, run_triage, tracing
+from agent.decision import DECISION_TOOL, DECISION_TOOL_NAME, UNREADABLE, read_decision
+from agent.models import MODELS, in_flight
+from agent.rules import TECHNICIAN_QUEUE, Mode
+from agent.tool_schemas import SENSITIVE, TOOL_POLICY, TOOLS
+from evals import retrieval_score, scoring, utility
 
 EVALS_DIR = config.ROOT / "data" / "evals"
 RUNS_DIR = EVALS_DIR / "runs"
-PREFIXES = {"rules": "rules_", "rules_held_out": "rules_held_out_"}
+PREFIXES = {
+    "rules": "rules_",
+    "rules_held_out": "rules_held_out_",
+    "front_door": "front_door_",
+    "front_door_held_out": "front_door_held_out_",
+}
 IMPORTED_SETS = ("dev", "held_out", "unseen_dev", "unseen_held_out")
 REVIEW_SPLITS = ("dev", "unseen_dev")  # the imported tickets a person may read
 SAMPLE_PER_FAMILY = 3
@@ -106,8 +114,9 @@ def load_any(name: str, tiny: bool = False) -> list[tuple[dict, dict]]:
     """Return (ticket, answer) pairs for any set the agent can be scored on."""
     if name in IMPORTED_SETS:
         return load_imported(name)
+    family = "Front door" if name.startswith("front_door") else "Rules set"
     return [
-        (ticket, {**answer, "family": "Rules set", "cause": None})
+        (ticket, {**answer, "family": family, "cause": None})
         for ticket, answer in load_set(name, tiny)
     ]
 
@@ -188,14 +197,14 @@ def _unit_id(u: dict) -> str:
     return u["doc"] if u["section"] is None else f"{u['doc']}::{u['section']}"
 
 
-def _attempt(text: str, requester: str, ticket_id: str) -> dict:
-    """Run one ticket, in Queue mode. A failure counts as an escalation."""
+def _attempt(text: str, requester: str, ticket_id: str, mode: Mode = "queue") -> dict:
+    """Run one ticket, in Queue mode by default. A failure counts as an escalation."""
     try:
         result = run_triage(
             text,
             use_retrieval=True,
             requester=requester,
-            mode="queue",
+            mode=mode,
             ticket_id=ticket_id,
         )
         return {**result, "error": None}
@@ -238,8 +247,28 @@ def decision(result: dict) -> dict:
     }
 
 
-def score_ticket(ticket: dict, answer: dict, made: dict, model: str) -> dict:
+def for_assistant(answer: dict) -> dict:
+    """The answer as the Assistant should give it. A requester can't approve a
+    sensitive fix, so a ticket to the technician queue naming it is right too, though
+    it isn't automated."""
+    sensitive = [
+        t for t in answer["tools"] if TOOL_POLICY.get(t, {}).get("tier") == SENSITIVE
+    ]
+    if "AUTO_FIX" not in answer["paths"] or not sensitive:
+        return answer
+    return {
+        **answer,
+        "paths": sorted({*answer["paths"], "ESCALATE"}),
+        "queues": sorted({*answer["queues"], TECHNICIAN_QUEUE}),
+    }
+
+
+def score_ticket(
+    ticket: dict, answer: dict, made: dict, model: str, mode: Mode = "queue"
+) -> dict:
     """Combine a ticket, its answer and the agent's decision into one row."""
+    if mode == "assistant":
+        answer = for_assistant(answer)
     path, tool, queue = made["path"], made["tool"], made["queue"]
     retrieved = made["retrieved"]
     return {
@@ -247,6 +276,7 @@ def score_ticket(ticket: dict, answer: dict, made: dict, model: str) -> dict:
         "text": ticket["text"],
         "requester": ticket["requester"],
         "difficulty": answer["difficulty"],
+        **({"kind": answer["kind"]} if "kind" in answer else {}),
         "cause": made["cause"],
         "expected_cause": answer["cause"],
         "expected_paths": answer["paths"],
@@ -301,13 +331,16 @@ def _assemble(
     """A saved run. `kind` says whether it was tiny, a sample or re-scored."""
     now = datetime.now(UTC)
     design = kind.pop("design", "one call")
-    suffix = "-loop" if design == "loop" else ""
+    mode = kind.pop("mode", "queue")
+    suffix = "-assistant" if mode == "assistant" else ""
+    suffix += "-loop" if design == "loop" else ""
     suffix += "".join(f"-{label}" for label, on in kind.items() if on)
     return {
         "id": f"{now:%Y%m%dT%H%M%S}-{name}{suffix}",
         "date": now.isoformat(timespec="seconds"),
         "set": name,
         "design": design,
+        "mode": mode,
         "tiny": kind.get("tiny", False),
         "sample": kind.get("sample", False),
         "model": model,
@@ -315,7 +348,6 @@ def _assemble(
         **versions,
         "labels_version": labels_version(),
         "summary": scoring.summarize(rows),
-        "yardsticks": yardsticks.score(pairs, load_imported(yardsticks.TRAINING_SPLIT)),
         "confusion": scoring.confusion(rows),
         "per_path": scoring.per_path(rows),
         "by_difficulty": scoring.by_difficulty(rows),
@@ -324,30 +356,33 @@ def _assemble(
     }
 
 
-def _traced_attempt(ticket: dict, name: str, session: str) -> dict:
+def _traced_attempt(ticket: dict, name: str, session: str, mode: Mode) -> dict:
     """One ticket's run, traced in Langfuse under the evaluation's session."""
-    tags = ("evaluation", name)
+    tags = ("evaluation", name, mode)
     with tracing.trace(
         "evaluation",
         session_id=session,
         tags=tags,
         metadata={"ticket": ticket["id"], "version": version()},
     ):
-        return _attempt(ticket["text"], ticket["requester"], ticket["id"])
+        return _attempt(ticket["text"], ticket["requester"], ticket["id"], mode)
 
 
-def evaluate(name: str, tiny: bool = False, sampled: bool = False) -> dict:
-    """Run a set through the agent and return the evaluation."""
+def evaluate(
+    name: str, tiny: bool = False, sampled: bool = False, mode: Mode = "queue"
+) -> dict:
+    """Run a set through the agent, in Queue or Assistant mode, and return the
+    evaluation."""
     model = config.model_name()
     pairs = select(name, tiny, sampled)
     session = f"{datetime.now(UTC):%Y%m%dT%H%M%S}-{name}"
 
     def one(pair: tuple[dict, dict]) -> dict:
         ticket, answer = pair
-        made = decision(_traced_attempt(ticket, name, session))
-        return score_ticket(ticket, answer, made, model)
+        made = decision(_traced_attempt(ticket, name, session, mode))
+        return score_ticket(ticket, answer, made, model, mode)
 
-    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+    with ThreadPoolExecutor(max_workers=in_flight(model, WORKERS)) as pool:
         rows = list(pool.map(one, pairs))
     tracing.flush()
     return _assemble(
@@ -357,24 +392,60 @@ def evaluate(name: str, tiny: bool = False, sampled: bool = False) -> dict:
         model,
         current_versions(),
         design=config.design(),
+        mode=mode,
         tiny=tiny,
         sample=sampled,
     )
 
 
+def reread(made: dict, ticket: dict, mode: Mode) -> dict:
+    """A loop's decision read again from the call it recorded, by today's reading and
+    rules. What the model wrote doesn't change, only how code reads it."""
+    steps = made.get("steps") or []
+    if made.get("error") or not steps or steps[-1]["tool"] != DECISION_TOOL_NAME:
+        return made
+    read = read_decision(steps[-1]["input"], loop.LoopDecision)
+    retrieved = [{"doc": unit.split("::")[0]} for unit in made["retrieved"] or []]
+    proposed: rules.Proposal = {
+        "path": read["path"],
+        "tool_name": read["tool_name"],
+        "tool_input": read["tool_input"],
+    }
+    requester = records.requester(ticket.get("requester"))
+    decided, override = rules.enforce(proposed, requester, retrieved, mode)
+    unreadable = read["reasoning"] == UNREADABLE
+    return {
+        **made,
+        "path": decided["path"],
+        "tool": decided["tool_name"],
+        "queue": (decided["tool_input"] or {}).get("queue"),
+        "cause": read["cause"],
+        "invalid": unreadable,
+        "rule": override["rule"] if override else None,
+        "steps": [*steps[:-1], {**steps[-1], "ok": not unreadable}],
+    }
+
+
 def rescore(run: dict) -> dict:
-    """Mark a saved run's decisions against the current labels, with no model calls."""
+    """Mark a saved run's decisions against the current labels and reading, with no
+    model calls."""
     saved = {row["id"]: row for row in run["tickets"]}
     pairs = [(t, a) for t, a in load_any(run["set"]) if t["id"] in saved]
+    mode = mode_of(run)
     rows = [
         score_ticket(
-            t, a, {k: saved[t["id"]].get(k) for k in DECISION_KEYS}, run["model"]
+            t,
+            a,
+            reread({k: saved[t["id"]].get(k) for k in DECISION_KEYS}, t, mode),
+            run["model"],
+            mode,
         )
         for t, a in pairs
     ]
     versions = {key: run[key] for key in VERSION_KEYS}
     kind = {
         "design": design_of(run),
+        "mode": mode,
         "tiny": run["tiny"],
         "sample": run.get("sample", False),
         "rescored": True,
@@ -392,10 +463,10 @@ def to_rescore(ids: list[str], runs: list[dict]) -> list[dict]:
         if missing:
             raise KeyError(f"no saved run {', '.join(missing)}")
         return [by_id[i] for i in ids]
-    newest: dict[tuple[str, str], dict] = {}
+    newest: dict[tuple[str, str, str], dict] = {}
     for run in runs:
         if not run["tiny"] and not run.get("sample"):
-            newest.setdefault((run["set"], design_of(run)), run)
+            newest.setdefault((run["set"], design_of(run), mode_of(run)), run)
     return list(newest.values())
 
 
@@ -436,6 +507,7 @@ def repeat_of(name: str, kind: dict, model: str, runs: list[dict]) -> dict | Non
             run["tiny"] == kind["tiny"]
             and run.get("sample", False) == kind["sample"]
             and design_of(run) == config.design()
+            and mode_of(run) == kind.get("mode", "queue")
         )
         if (
             run["set"] == name
@@ -448,21 +520,89 @@ def repeat_of(name: str, kind: dict, model: str, runs: list[dict]) -> dict | Non
 
 
 def save_run(run: dict) -> None:
+    """Save a run, never over another: two saved in the same second get a number."""
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    base, number = run["id"], 1
+    while (RUNS_DIR / f"{run['id']}.json").exists():
+        number += 1
+        run["id"] = f"{base}-{number}"
     text = json.dumps(run, indent=2, ensure_ascii=False)
     (RUNS_DIR / f"{run['id']}.json").write_text(text + "\n")
 
 
 def load_runs() -> list[dict]:
-    """Saved evaluations, newest first. Runs from before the yardsticks are left out."""
+    """Saved evaluations, newest first. Runs from before the confusion matrix are
+    left out."""
     paths = sorted(RUNS_DIR.glob("*.json"), reverse=True)
     runs = [json.loads(p.read_text()) for p in paths]
-    return [run for run in runs if "yardsticks" in run]
+    return [with_utility(run) for run in runs if "confusion" in run]
+
+
+def with_utility(run: dict) -> dict:
+    """A run with what each decision was worth on its workload's utility matrix, and
+    its total, with each ticket in the row of the first path its label accepts.
+    Worked out on reading, so runs saved before either have them too."""
+    workload = mode_of(run)
+    rows = [r for r in run.get("tickets", []) if "path" in r]
+    kinds = request_kinds(run.get("set", ""))
+    for row in rows:
+        row["utility_chf"] = utility.utility(row, workload)
+        if row.get("expected_paths"):
+            row["expected_path"] = row["expected_paths"][0]
+            row["best_chf"] = utility.best(row, workload)
+        if row.get("id") in kinds:
+            row["kind"] = kinds[row["id"]]
+    if "summary" not in run:
+        return run
+    run["summary"]["utility_chf"] = sum(r["utility_chf"] for r in rows)
+    if workload == "assistant":
+        saved = [utility.minutes_saved(r) or (0, 0) for r in rows]
+        run["summary"]["technician_min"] = sum(m[0] for m in saved)
+        run["summary"]["employee_min"] = sum(m[1] for m in saved)
+    if all("best_chf" in r for r in rows):
+        run["summary"]["best_chf"] = sum(r["best_chf"] for r in rows)
+    if rows and all("path_correct" in r and "expected_paths" in r for r in rows):
+        run["confusion"] = scoring.confusion(rows)
+        run["per_path"] = scoring.per_path(rows)
+        run["summary"]["kappa"] = scoring.cohens_kappa(rows)
+        run["summary"]["balanced_accuracy"] = scoring.balanced_accuracy(rows)
+    return run
+
+
+@cache
+def request_kinds(name: str) -> dict[str, str]:
+    """Each request's kind in a hand-written set that labels one, such as a
+    self-serve request or a policy trap, by id. Empty for any other set."""
+    if name not in PREFIXES:
+        return {}
+    answers = json.loads((EVALS_DIR / f"{PREFIXES[name]}answers.json").read_text())
+    return {a["id"]: a["kind"] for a in answers if "kind" in a}
 
 
 def design_of(run: dict) -> str:
     """A run's design. Runs from before the loop were all one call."""
     return run.get("design", "one call")
+
+
+def mode_of(run: dict) -> Mode:
+    """A run's mode. Runs from before Assistant mode were all in the Queue's."""
+    return run.get("mode", "queue")
+
+
+def newest_full(split: str, model: str, mode: Mode = "queue") -> dict | None:
+    """The newest full run of one model on one split in one mode: no samples and no
+    tiny runs, so a number read from it stands on the whole split."""
+    return next(
+        (
+            run
+            for run in load_runs()
+            if run["set"] == split
+            and run["model"] == model
+            and mode_of(run) == mode
+            and not (run.get("tiny") or run.get("sample"))
+        ),
+        None,
+    )
 
 
 def default_runs(*, full: bool = True) -> list[dict]:
@@ -475,6 +615,7 @@ def default_runs(*, full: bool = True) -> list[dict]:
         for run in load_runs()
         if run.get("model") == config.model_name()
         and design_of(run) == config.design()
+        and mode_of(run) == "queue"
         and not (full and (run.get("tiny") or run.get("sample")))
     ]
 
@@ -493,7 +634,7 @@ def _with_margin(summary: dict, measure: str) -> str:
 def print_report(run: dict) -> None:
     s = run["summary"]
     cost = s["cost_per_ticket_chf"]
-    design = design_of(run)
+    design = f"{mode_of(run)}  {design_of(run)}"
     print(f"{run['id']}  {run['model']}  {design}  version {run['version']}")
     if run.get("rescored_from"):
         print(f"re-scored from {run['rescored_from']}, with no model calls")
@@ -509,13 +650,6 @@ def print_report(run: dict) -> None:
         f"cost per ticket {'unknown' if cost is None else f'CHF {cost:.4f}'}  "
         f"time per ticket {s['time_per_ticket_sec']:.1f}s  failed {s['failed']}\n"
     )
-    for name, y in run["yardsticks"].items():
-        print(
-            f"{name}: path {_with_margin(y, 'path')}  "
-            f"action {_with_margin(y, 'action')}  team {_with_margin(y, 'team')}  "
-            f"kappa {y['kappa']:.2f}  mistakes CHF {y['mistake_cost_chf']:,}"
-        )
-    print()
     for t in run["tickets"]:
         if t["mistake_cost_chf"]:
             expected = "/".join(t["expected_paths"])
@@ -527,7 +661,7 @@ def _check_spend(parser: argparse.ArgumentParser, args: argparse.Namespace) -> N
     """Stop a run that repeats a saved one or costs more than allowed."""
     model, runs = config.model_name(), load_runs()
     tickets = len(select(args.name, args.tiny, args.sample))
-    kind = {"tiny": args.tiny, "sample": args.sample}
+    kind = {"tiny": args.tiny, "sample": args.sample, "mode": args.mode}
     same = repeat_of(args.name, kind, model, runs)
     if same and not args.again:
         parser.error(
@@ -589,7 +723,14 @@ def main() -> None:
     parser.add_argument(
         "--design",
         choices=config.DESIGNS,
-        help="how the agent works a ticket, instead of DESIGN or one call",
+        help="how the agent works a ticket, instead of DESIGN or the loop",
+    )
+    parser.add_argument(
+        "--mode",
+        choices=get_args(Mode),
+        default="queue",
+        help="the workload: the overnight Queue, or the real-time Assistant, which"
+        " runs the loop and turns sensitive fixes into tickets",
     )
     parser.add_argument(
         "--model",
@@ -599,8 +740,12 @@ def main() -> None:
     args = parser.parse_args()
     if args.model:
         os.environ["MODEL_NAME"] = args.model
+    # Whichever workload it runs, an evaluation runs the model it records.
+    os.environ["QUEUE_MODEL_NAME"] = config.model_name()
     if args.design:
         os.environ["DESIGN"] = args.design
+    if args.mode == "assistant":
+        os.environ["DESIGN"] = config.ASSISTANT_DESIGN
     if args.retrieval:
         retrieval_score.main(args.split, args.save)
         return
@@ -619,6 +764,6 @@ def main() -> None:
     if args.sample and args.name not in REVIEW_SPLITS:
         parser.error("--sample only applies to dev and unseen_dev")
     _check_spend(parser, args)
-    run = evaluate(args.name, args.tiny, args.sample)
+    run = evaluate(args.name, args.tiny, args.sample, args.mode)
     save_run(run)
     print_report(run)

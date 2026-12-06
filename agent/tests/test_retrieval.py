@@ -93,11 +93,11 @@ CORPUS = [
 def corpus(monkeypatch):
     monkeypatch.setattr(retrieval, "_get_model", FakeEncoder)
     monkeypatch.setattr(retrieval, "_get_units", lambda: CORPUS)
-    retrieval._get_embeddings.cache_clear()
-    retrieval._get_index.cache_clear()
+    retrieval._embeddings.cache_clear()
+    retrieval._index.cache_clear()
     yield
-    retrieval._get_embeddings.cache_clear()
-    retrieval._get_index.cache_clear()
+    retrieval._embeddings.cache_clear()
+    retrieval._index.cache_clear()
 
 
 @pytest.mark.usefixtures("corpus")
@@ -198,7 +198,7 @@ def test_a_changed_knowledge_base_makes_the_index_stale(monkeypatch):
 def test_another_embedding_model_makes_the_index_stale(monkeypatch):
     client = QdrantClient(":memory:")
     retrieval.build_index(client)
-    monkeypatch.setattr(retrieval, "EMBEDDING_MODEL", "another-model")
+    monkeypatch.setenv("EMBEDDING_MODEL", retrieval.HOSTED_MODEL)
     assert retrieval.index_problem(client) == (
         "it was built with another embedding model"
     )
@@ -219,3 +219,46 @@ def test_a_current_cloud_index_is_used(monkeypatch):
     monkeypatch.setenv("QDRANT_URL", "https://example.test")
     monkeypatch.setattr(retrieval, "cloud_client", lambda: cloud)
     assert retrieval._get_index() is cloud
+
+
+class FakeOpenAI:
+    """Counts what it embeds, as OpenAI's embeddings would be billed."""
+
+    calls: list[list[str]] = []
+
+    def __init__(self, model: str) -> None:
+        self.model = model
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        FakeOpenAI.calls.append(texts)
+        return [[float(len(t)), 1.0] for t in texts]
+
+
+def test_hosted_embeddings_are_normalised_and_each_text_is_paid_once(monkeypatch):
+    FakeOpenAI.calls = []
+    monkeypatch.setattr(retrieval, "OpenAIEmbeddings", FakeOpenAI)
+    encoder = retrieval.HostedEncoder(retrieval.HOSTED_MODEL)
+    first = encoder.encode(["vpn", "printer", "vpn"])
+    again = encoder.encode(["printer"])
+    assert FakeOpenAI.calls == [["vpn", "printer"]]
+    assert np.allclose(np.linalg.norm(first, axis=1), 1)
+    assert np.allclose(again[0], first[1])
+
+
+def test_each_embedding_model_has_its_own_bar(monkeypatch):
+    assert retrieval.bar() == retrieval.BARS[retrieval.LOCAL_MODEL]
+    monkeypatch.delenv("EMBEDDING_MODEL")
+    assert retrieval.embedding_model() == retrieval.HOSTED_MODEL
+    assert retrieval.bar().margin < retrieval.BARS[retrieval.LOCAL_MODEL].margin
+    monkeypatch.setenv("EMBEDDING_MODEL", "word2vec")
+    with pytest.raises(ValueError, match="EMBEDDING_MODEL must be one of"):
+        retrieval.bar()
+
+
+def test_the_hosted_model_needs_no_local_model(monkeypatch):
+    monkeypatch.setattr(retrieval, "OpenAIEmbeddings", FakeOpenAI)
+    retrieval._encoder.cache_clear()
+    assert isinstance(
+        retrieval._encoder(retrieval.HOSTED_MODEL), retrieval.HostedEncoder
+    )
+    retrieval._encoder.cache_clear()

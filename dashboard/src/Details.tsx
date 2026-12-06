@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Run, RunStatus } from "./api";
+import { BudgetMeter, type Limits } from "./BudgetMeter";
 import { pathLabels, rappen, seconds } from "./format";
 
 const STATUS: Record<RunStatus, string> = {
@@ -49,10 +50,9 @@ function citedSteps(c: { kept: string[]; dropped: string[] }): string {
 
 /** The ticket's facts beside the conversation, as a Jira issue keeps them. */
 export function Details(
-  props: Readonly<{ run: Run; model: string | undefined }>,
+  props: Readonly<{ run: Run; model: string | undefined; limits?: Limits }>,
 ) {
   const { run } = props;
-  const lookups = run.steps.filter((s) => s.tool !== "record_decision").length;
   const decided = Boolean(run.path) && run.status !== "running";
   return (
     <aside className="details" aria-label="Ticket details">
@@ -84,7 +84,11 @@ export function Details(
           </span>
         </Row>
         <Row name="Lookups">
-          {run.design === "loop" ? lookups : "None, it decides in one call"}
+          {run.design === "loop" ? (
+            <BudgetMeter run={run} limits={props.limits ?? {}} />
+          ) : (
+            "None, it decides in one call"
+          )}
         </Row>
         {run.citations && <Row name="Cited">{citedSteps(run.citations)}</Row>}
         <Row name="Time">

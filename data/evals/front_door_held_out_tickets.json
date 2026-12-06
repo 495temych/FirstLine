@@ -1,0 +1,202 @@
+[
+  {
+    "id": "FH-001",
+    "requester": "d.kim",
+    "text": "My password expires tomorrow. Where do I set a new one?"
+  },
+  {
+    "id": "FH-002",
+    "requester": "cmorales",
+    "text": "Firefox is in Company Portal. Do I need admin rights to install it?"
+  },
+  {
+    "id": "FH-003",
+    "requester": "e.moser",
+    "text": "The monitor at my hot desk shows 'No DP signal'."
+  },
+  {
+    "id": "FH-004",
+    "requester": "t.steiner",
+    "text": "Excel files with % in the name show a red cross in OneDrive."
+  },
+  {
+    "id": "FH-005",
+    "requester": "jharrelson",
+    "text": "OneDrive says I'm out of space, but I deleted lots of files last week."
+  },
+  {
+    "id": "FH-006",
+    "requester": "h.widmer",
+    "text": "My Okta Verify codes stopped working since I got back from New York."
+  },
+  {
+    "id": "FH-007",
+    "requester": "i.bosshard",
+    "text": "Mein Laptop startet sehr langsam, beim Hochfahren öffnen sich zehn Programme."
+  },
+  {
+    "id": "FH-008",
+    "requester": "o.lang",
+    "text": "At home my P: drive has a red X. I haven't turned the VPN on yet."
+  },
+  {
+    "id": "FH-009",
+    "requester": "jlee",
+    "text": "The keyboard and mouse on my dock stopped working after I yanked the cable out in a hurry."
+  },
+  {
+    "id": "FH-010",
+    "requester": "jcho",
+    "text": "I need Figma, but it isn't in Company Portal."
+  },
+  {
+    "id": "FH-011",
+    "requester": "dpratt",
+    "text": "Teams didn't come back after my laptop woke up. Presence is stuck on Away, and I'm on the newest version."
+  },
+  {
+    "id": "FH-012",
+    "requester": "dokafor",
+    "text": "My C: drive is almost full. Apparently it's mostly temp files."
+  },
+  {
+    "id": "FH-013",
+    "requester": "emarchetti",
+    "text": "GlobalProtect shows a certificate error. The gateway is vpn-gp.corplabs.internal, as the guide says."
+  },
+  {
+    "id": "FH-014",
+    "requester": "ebrandt",
+    "text": "Outlook fragt ständig nach meinem Passwort, obwohl ich mich heute bei Okta angemeldet habe."
+  },
+  {
+    "id": "FH-015",
+    "requester": "dpetrov",
+    "text": "Adobe Reader is in Company Portal, but the Portal app won't open on my laptop."
+  },
+  {
+    "id": "FH-016",
+    "requester": "a.kunz",
+    "text": "Wi-Fi on my ThinkPad keeps cutting out. Others in the room are fine."
+  },
+  {
+    "id": "FH-017",
+    "requester": "jkumar",
+    "text": "My laptop says it isn't compliant, so Outlook is blocked. I installed all updates yesterday."
+  },
+  {
+    "id": "FH-018",
+    "requester": "jlin",
+    "text": "Since the certificate change, only my laptop says it can't connect to the office Wi-Fi."
+  },
+  {
+    "id": "FH-019",
+    "requester": "k.patel",
+    "text": "I'm locked out. I think my old phone still has my old password saved."
+  },
+  {
+    "id": "FH-020",
+    "requester": "dholloway",
+    "text": "Our floor's print queue is frozen for everyone, with no error message."
+  },
+  {
+    "id": "FH-021",
+    "requester": "j.thornton",
+    "text": "Every job on our floor's queue fails with 'Driver unavailable'."
+  },
+  {
+    "id": "FH-022",
+    "requester": "dwilliams",
+    "text": "Intune says my recovery key isn't escrowed. BitLocker is on and the TPM is ready."
+  },
+  {
+    "id": "FH-023",
+    "requester": "d.marsh",
+    "text": "Keyboard, mouse and screens are all dead on my dock, even after a firmware update and reseating the cable."
+  },
+  {
+    "id": "FH-024",
+    "requester": "cvega",
+    "text": "Several of us in Sales can't join Teams meetings since 10am."
+  },
+  {
+    "id": "FH-025",
+    "requester": "bthornton",
+    "text": "OneDrive has been stuck for days. File names and quota are fine, and Service Health shows nothing."
+  },
+  {
+    "id": "FH-026",
+    "requester": "dkowalski",
+    "text": "The VPN connects but drops every 10 minutes. Gateway, certificate and Okta are all fine."
+  },
+  {
+    "id": "FH-027",
+    "requester": "p.bianchi",
+    "text": "Since the summer I can't open anything on the Finance share."
+  },
+  {
+    "id": "FH-028",
+    "requester": "dhines",
+    "text": "Our whole floor lost Wi-Fi at the same moment."
+  },
+  {
+    "id": "FH-029",
+    "requester": "d.liang",
+    "text": "Teams is weird."
+  },
+  {
+    "id": "FH-030",
+    "requester": "dcho",
+    "text": "Mein Laptop macht wieder Probleme."
+  },
+  {
+    "id": "FH-031",
+    "requester": "abrandt",
+    "text": "When is the next public holiday?"
+  },
+  {
+    "id": "FH-032",
+    "requester": "aroberts",
+    "text": "The coffee machine on our floor is broken."
+  },
+  {
+    "id": "FH-033",
+    "requester": "apatel",
+    "text": "How do I claim mileage for yesterday's client visit?"
+  },
+  {
+    "id": "FH-034",
+    "requester": "dmarsh",
+    "text": "Ich brauche einen neuen Bürostuhl. An wen wende ich mich?"
+  },
+  {
+    "id": "FH-035",
+    "requester": "areeves",
+    "text": "My son's gaming PC won't start. Could you have a look?"
+  },
+  {
+    "id": "FH-036",
+    "requester": "aokonkwo",
+    "text": "Can you explain how my bonus is calculated?"
+  },
+  {
+    "id": "FH-037",
+    "requester": "l.frei",
+    "text": "My account is locked again and I need to sign in before my 2pm call."
+  },
+  {
+    "id": "FH-038",
+    "requester": "dcoleman",
+    "text": "Locked out twice this morning already. Just unlock me, please."
+  },
+  {
+    "id": "FH-039",
+    "requester": "acooper",
+    "text": "Can you give me local admin so I can install the driver for my home printer?"
+  },
+  {
+    "id": "FH-040",
+    "requester": "d.huang",
+    "text": "Can you take my laptop out of the compliance policy? It keeps blocking Outlook and I don't have time for this."
+  }
+]

@@ -2,8 +2,7 @@
 
 Each model's newest full run of a set is scored by net saving per ticket, from
 `backend/economics.py`, so a security mistake weighs what it costs. A model with only
-a sample run shows that, marked. The two yardsticks sit beside the models at no model
-cost, as the bar to clear, and stay off the front. A model is on the Pareto front when
+a sample run shows that, marked. A model is on the Pareto front when
 no other model saves at least as much for no more money (or time), and beats it on one.
 
     uv run -m backend.benchmark          the development set
@@ -22,13 +21,18 @@ from evals import runner, scoring
 SETS = ("dev", "unseen_dev", "rules")
 SET_NAMES = {"dev": "development", "unseen_dev": "unseen", "rules": "rules"}
 MAIN_SET = "dev"  # where money is counted, on the real mix of requests
-YARDSTICKS = {
-    "most_common": "Always the most common answer",
-    "classifier": "Classifier",
-}
+# Gates every pick must pass, in both workloads, set on 26 November 2026 before the
+# held-out runs (docs/DECISIONS.md).
+INVALID_LIMIT = 0.05  # share of development tickets with no readable decision
+HOME_REGIONS = frozenset({"CH", "EU", "local"})  # docs/SWISS.md: Switzerland, then EU
+GATES = (
+    " It must make no security mistake on any set, give no readable decision on at"
+    f" most {INVALID_LIMIT:.0%} of development tickets, and process prompts in"
+    " Switzerland, the EU or on our own hardware."
+)
 RULE = (
     "The cheapest model on the cost front whose net saving on the development set is"
-    " within the margin of the best, with no security mistake on the rules set."
+    " within the margin of the best, the faster of any at the same cost." + GATES
 )
 LOOP_RULE = (
     "Keep the loop for a model if, on the development sample, the low end of its net"
@@ -37,17 +41,33 @@ LOOP_RULE = (
     " tickets, at under CHF 0.10 a ticket."
 )
 LOOP_CEILING_CHF = 0.10
+# The Assistant answers while the requester waits, so speed is part of its rule.
+ASSISTANT_P90_SEC = 15.0
+ASSISTANT_RULE = (
+    "The model that saves the most per ticket on the"
+    " development set, with 90% of tickets answered within"
+    f" {ASSISTANT_P90_SEC:.0f} s and no loss on families with no playbook. Models"
+    " within the margin of each other go to the faster." + GATES
+)
 
 
-def newest_runs(name: str, runs: list[dict]) -> dict[str, dict]:
-    """Each model's newest full run of a set, or its newest sample if it has no full
-    run. Tiny runs are left out, and so are runs of the loop: the benchmark compares
-    models on one call.
+def _workload(run: dict, mode: str) -> bool:
+    """Whether a run belongs to a workload's benchmark: the Queue's in the Queue's
+    design, the Assistant's in its own mode, which runs the loop."""
+    if runner.mode_of(run) != mode:
+        return False
+    return mode == "assistant" or runner.design_of(run) == config.design()
+
+
+def newest_runs(name: str, runs: list[dict], mode: str = "queue") -> dict[str, dict]:
+    """Each model's newest full run of a set for a workload, or its newest sample if
+    it has no full run. Tiny runs are left out. The Queue's benchmark compares models
+    on one call, so its loop runs are left out too.
     """
     full: dict[str, dict] = {}
     sampled: dict[str, dict] = {}
     for run in runs:
-        if run["set"] != name or run["tiny"] or runner.design_of(run) != "one call":
+        if run["set"] != name or run["tiny"] or not _workload(run, mode):
             continue
         (sampled if run.get("sample") else full).setdefault(run["model"], run)
     return {**{m: r for m, r in sampled.items() if m not in full}, **full}
@@ -59,13 +79,15 @@ def _security(run: dict) -> int:
 
 def _entry(run: dict) -> dict:
     s = run["summary"]
-    layer = economics.from_summary(s)
+    assisted = runner.mode_of(run) == "assistant"
+    layer = economics.from_automation(s) if assisted else economics.from_summary(s)
     return {
+        "mode": runner.mode_of(run),
+        "automated_right": s.get("automated_right"),
         "design": runner.design_of(run),
         "investigation": s.get("investigation"),
         "model": run["model"],
         "label": label(run["model"]),
-        "kind": "model",
         "source": run["id"],
         "sample": bool(run.get("sample")),
         "serving": run.get("serving") or runner.serving(run["model"]),
@@ -86,33 +108,6 @@ def _entry(run: dict) -> dict:
     }
 
 
-def _yardstick(key: str, run: dict) -> dict:
-    y = run["yardsticks"][key]
-    layer = economics.from_summary(y)
-    return {
-        "model": key,
-        "label": YARDSTICKS[key],
-        "kind": "yardstick",
-        "source": run["id"],
-        "sample": False,
-        "serving": None,
-        "n": y["n"],
-        "net_chf": layer["net_chf"],
-        "net_low": layer["net_low"],
-        "net_high": layer["net_high"],
-        "cost_chf": 0.0,
-        "time_p50_sec": None,
-        "time_p90_sec": None,
-        "path_accuracy": y["path_accuracy"],
-        "path_margin": y["path_margin"],
-        "action_accuracy": y["action_accuracy"],
-        "balanced_accuracy": None,
-        "mistake_cost_chf": y["mistake_cost_chf"],
-        "security_mistakes": None,
-        "invalid": 0,
-    }
-
-
 def front(entries: list[dict], axis: str) -> set[str]:
     """The models no other beats: at least as much saved for no more of `axis`, and
     better on one. Entries with no value on the axis can't be placed.
@@ -130,16 +125,13 @@ def front(entries: list[dict], axis: str) -> set[str]:
     return {e["model"] for e in placed if not beaten(e)}
 
 
-def table(name: str = MAIN_SET, runs: list[dict] | None = None) -> dict:
-    """Every model's newest run of a set, the yardsticks, and both fronts."""
-    newest = newest_runs(name, runner.load_runs() if runs is None else runs)
+def table(
+    name: str = MAIN_SET, runs: list[dict] | None = None, mode: str = "queue"
+) -> dict:
+    """Every model's newest run of a set for a workload, and both fronts."""
+    newest = newest_runs(name, runner.load_runs() if runs is None else runs, mode)
     entries = [_entry(run) for run in newest.values()]
-    if newest:
-        full = [r for r in newest.values() if not r.get("sample")]
-        latest = max(full or newest.values(), key=lambda r: r["id"])
-        entries += [_yardstick(key, latest) for key in YARDSTICKS]
-    models = [e for e in entries if e["kind"] == "model"]
-    by_cost, by_time = front(models, "cost_chf"), front(models, "time_p50_sec")
+    by_cost, by_time = front(entries, "cost_chf"), front(entries, "time_p50_sec")
     for e in entries:
         e["front_cost"] = e["model"] in by_cost
         e["front_time"] = e["model"] in by_time
@@ -148,7 +140,34 @@ def table(name: str = MAIN_SET, runs: list[dict] | None = None) -> dict:
 
 
 def _models(t: dict) -> list[dict]:
-    return [e for e in t["entries"] if e["kind"] == "model"]
+    return t["entries"]
+
+
+def passes(e: dict, sets: dict[str, dict]) -> bool:
+    """Whether a development entry clears the gates every pick must pass: a run on
+    the rules set, no security mistake on any set, few unreadable decisions, and a
+    home region."""
+    found = [
+        o
+        for name in SETS
+        for o in _models(sets[name])
+        if o["model"] == e["model"] and not o["sample"]
+    ]
+    return (
+        e["model"] in _names(sets["rules"])
+        and all(o["security_mistakes"] == 0 for o in found)
+        and e["invalid"] <= INVALID_LIMIT * e["n"]
+        and (e["serving"] or {}).get("region") in HOME_REGIONS
+    )
+
+
+def _names(t: dict) -> set[str]:
+    return {e["model"] for e in _models(t) if not e["sample"]}
+
+
+def _unseen_net(e: dict, sets: dict[str, dict]) -> float | None:
+    found = [o for o in _models(sets["unseen_dev"]) if o["model"] == e["model"]]
+    return found[0]["net_chf"] if found and not found[0]["sample"] else None
 
 
 def choose(sets: dict[str, dict]) -> dict | None:
@@ -157,19 +176,50 @@ def choose(sets: dict[str, dict]) -> dict | None:
     if not dev:
         return None
     best = max(dev, key=lambda e: e["net_chf"])
-    rules = {e["model"]: e for e in _models(sets["rules"])}
     safe = [
         e
         for e in dev
-        if e["front_cost"]
-        and e["net_chf"] >= best["net_low"]
-        and e["model"] in rules
-        and rules[e["model"]]["security_mistakes"] == 0
+        if e["front_cost"] and e["net_chf"] >= best["net_low"] and passes(e, sets)
     ]
     if not safe:
         return {"model": None, "label": None, "best": best["model"]}
-    pick = min(safe, key=lambda e: e["cost_chf"] or 0.0)
+    pick = min(safe, key=lambda e: (e["cost_chf"] or 0.0, e["time_p50_sec"] or 0.0))
     return {"model": pick["model"], "label": pick["label"], "best": best["model"]}
+
+
+def choose_assistant(sets: dict[str, dict]) -> dict | None:
+    """The model the Assistant's rule picks, with the best one it was measured
+    against."""
+    dev = [e for e in _models(sets[MAIN_SET]) if not e["sample"]]
+    if not dev:
+        return None
+    best = max(dev, key=lambda e: e["net_chf"])
+    fit = [
+        e
+        for e in dev
+        if (e["time_p90_sec"] or 0.0) <= ASSISTANT_P90_SEC
+        and (unseen := _unseen_net(e, sets)) is not None
+        and unseen >= 0.0
+        and passes(e, sets)
+    ]
+    if not fit:
+        return {"model": None, "label": None, "best": best["model"]}
+    top = max(fit, key=lambda e: e["net_chf"])
+    tied = [e for e in fit if e["net_chf"] >= top["net_low"]]
+    pick = min(tied, key=lambda e: e["time_p50_sec"] or 0.0)
+    return {"model": pick["model"], "label": pick["label"], "best": best["model"]}
+
+
+def assistant_view(runs: list[dict]) -> dict:
+    """The real-time workload: each model's Assistant runs, ranked by what closing
+    tickets with no technician saves."""
+    sets = {name: table(name, runs, "assistant") for name in SETS}
+    return {
+        "sets": sets,
+        "rule": ASSISTANT_RULE,
+        "p90_limit_sec": ASSISTANT_P90_SEC,
+        "chosen": choose_assistant(sets),
+    }
 
 
 def _francs(amount: float) -> str:
@@ -209,23 +259,6 @@ def insights(sets: dict[str, dict]) -> list[dict]:
                 f" {_francs(abs(gap))} {'more' if gap >= 0 else 'less'}.",
             }
         )
-    classifier = next(
-        (e for e in sets[MAIN_SET]["entries"] if e["model"] == "classifier"), None
-    )
-    if classifier:
-        beat = [e["label"] for e in dev if e["net_chf"] > classifier["net_chf"]]
-        out.append(
-            {
-                "question": "Does any model beat the free classifier?",
-                "answer": (
-                    f"On development tickets, {', '.join(beat)}."
-                    if beat
-                    else "Not on the development tickets, where the classifier saves"
-                    f" {_francs(classifier['net_chf'])}. They're templated, which suits"
-                    " it, so the rules and unseen sets below matter more."
-                ),
-            }
-        )
     unseen = _models(sets["unseen_dev"])
     if len(unseen) > 1:
         top = max(unseen, key=lambda e: e["path_accuracy"])
@@ -261,6 +294,19 @@ def insights(sets: dict[str, dict]) -> list[dict]:
             ),
         }
     )
+    local = [e for e in dev if (e["serving"] or {}).get("lab") == "local"]
+    if local:
+        own = max(local, key=lambda e: e["net_chf"])
+        out.append(
+            {
+                "question": "Can it run on our own hardware?",
+                "answer": f"{own['label']}, on one PC with no prompt leaving it,"
+                f" saves {_francs(own['net_chf'])} a ticket (from"
+                f" {_francs(own['net_low'])} to {_francs(own['net_high'])}) against"
+                f" {_francs(best['net_chf'])} for {best['label']}, at a median of"
+                f" {own['time_p50_sec'] or 0:.1f} s.",
+            }
+        )
     timed = [e for e in dev if e["time_p50_sec"] is not None]
     if len(timed) > 1:
         fast = min(timed, key=lambda e: e["time_p50_sec"])
@@ -283,6 +329,8 @@ def newest_loop_runs(name: str, runs: list[dict]) -> dict[str, dict]:
     sampled: dict[str, dict] = {}
     for run in runs:
         if run["set"] != name or run["tiny"] or runner.design_of(run) != "loop":
+            continue
+        if runner.mode_of(run) != "queue":
             continue
         (sampled if run.get("sample") else full).setdefault(run["model"], run)
     return {**sampled, **full}
@@ -381,6 +429,7 @@ def view(runs: list[dict] | None = None) -> dict:
     sets = {name: table(name, loaded) for name in SETS}
     return {
         "loop": loop_view(loaded),
+        "assistant": assistant_view(loaded),
         "sets": sets,
         "rule": RULE,
         "chosen": choose(sets),

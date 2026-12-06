@@ -1,3 +1,4 @@
+import { assistantMatrix, queueMatrix } from "./test-matrices";
 import type {
   Evaluations,
   LabelledTicket,
@@ -10,6 +11,7 @@ import type {
   TriageExample,
 } from "./api";
 import type { Person } from "./people";
+import { vpnCalls } from "./test-calls";
 
 export const unit = {
   doc: "vpn",
@@ -207,11 +209,27 @@ const scored = {
   queue: "NETWORK",
   action_correct: false,
   mistake_cost_chf: 120,
+  // A needless escalation is today's desk: it misses the gain, no more.
+  utility_chf: 0,
+  cause: "Stale VPN profile",
   error: null,
 };
 
 export const evaluations: Evaluations = {
   costs: { security: 2000, wrong: 120, minor: 60 },
+  matrices: {
+    assistant: { ...assistantMatrix },
+    queue: { ...queueMatrix },
+  },
+  minutes: {
+    closed: [35, 20],
+    handover: [15, 4],
+    try: [0, -8],
+    not_it: [0, 4],
+    turned_away: [0, -16],
+  },
+
+  models: { queue: "qwen3:8b", assistant: "google/gemini-3.1-flash-lite" },
   runs: [
     {
       id: "20261104-dev-tiny",
@@ -321,6 +339,8 @@ const fixDecision: QueueDecision = {
   priority: null,
   summary: null,
   retrieved: [{ doc: "vpn-access", section: "Fix", score: 0.61 }],
+  rule: null,
+  track: { right: 41, n: 44, source: "20261116T160549-dev" },
 };
 
 export const queueTicket: QueueTicket = {
@@ -339,7 +359,11 @@ export const queueTicket: QueueTicket = {
     office: "Zurich",
     device: "LT-ABERG",
   },
+  origin: "desk",
+  handover: null,
   state: "review",
+  steps: ["retrieve", "investigate", "investigate", "enforce"],
+  calls: vpnCalls,
   decision: fixDecision,
   agent_seconds: 3.2,
   cost_chf: 0.0036,
@@ -364,11 +388,42 @@ export const escalationTicket: QueueTicket = {
   },
 };
 
+/** A ticket the employee confirmed in the Assistant, waiting in the Queue. */
+export const assistantTicket: QueueTicket = {
+  ...escalationTicket,
+  id: "INC1234567",
+  title: "My VPN keeps dropping",
+  origin: "assistant",
+  sla_plan: "Opened in the Assistant",
+  steps: [],
+  calls: [],
+  trace_id: null,
+  trace_url: null,
+  handover: {
+    requester: { id: "a.b", department: "Finance", office: "Zurich" },
+    device: { id: "LT-ABERG", model: null },
+    queue: "SEC-INCIDENT",
+    priority: "P2-High",
+    sla: null,
+    submitted_at: null,
+    deadline: null,
+    applications: [],
+    checks: [{ step: "s1", id: "lookup_user", result: "Locked twice today" }],
+    similar: [],
+    unknown: [],
+    cause: "Repeat lockout",
+    ruled_out: "A typo in the password",
+    next_step: "Check the sign-in log",
+  },
+};
+
 export const queuedTicket: QueueTicket = {
   ...queueTicket,
   id: "INC-PRT-0003",
   title: "Printer on floor 3 is jammed",
   state: "queued",
+  steps: [],
+  calls: [],
   decision: null,
   agent_seconds: null,
   cost_chf: null,
@@ -419,6 +474,7 @@ export const emptyQueue: QueueView = {
   batch_estimate_chf: 0.031,
   batch_cap_chf: 0.25,
   queues: ["NET-VPN", "SEC-INCIDENT"],
+  match_bar: 0.52,
   value,
 };
 

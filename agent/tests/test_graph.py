@@ -8,6 +8,7 @@ from typing import Any, cast
 import anthropic
 import httpx
 import pytest
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import Runnable, RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END
@@ -82,7 +83,7 @@ def env(tmp_path, monkeypatch):
 
         def use(self, blocks):
             self.llm = FakeLLM(blocks)
-            monkeypatch.setattr(g, "_get_llm", lambda: self.llm)
+            monkeypatch.setattr(g, "_get_llm", lambda _: self.llm)
 
         def start(self, query="q", use_retrieval=True):
             state = g.initial_state(query, use_retrieval, None, "queue")
@@ -265,6 +266,13 @@ def test_an_error_the_model_did_not_cause_to_pass_is_not_retried(no_wait):
     assert refused.calls == 1
 
 
+def test_a_providers_timeout_reported_inside_a_reply_is_retried():
+    timeout = ValueError({"message": "Provider timed out after 10000ms", "code": 504})
+    refused = ValueError({"message": "Invalid tool call", "code": 400})
+    assert g._is_api_error(timeout)
+    assert not g._is_api_error(refused)
+
+
 def test_a_failure_after_the_model_answered_never_asks_it_again(
     env, no_wait, monkeypatch
 ):
@@ -280,3 +288,33 @@ def test_a_failure_after_the_model_answered_never_asks_it_again(
     with pytest.raises(anthropic.APIConnectionError):
         env.start()
     assert len(asked) == 1
+
+
+def _turn(tokens_in: int, tokens_out: int) -> AIMessage:
+    usage = {
+        "input_tokens": tokens_in,
+        "output_tokens": tokens_out,
+        "total_tokens": tokens_in + tokens_out,
+    }
+    return AIMessage("", usage_metadata=cast(Any, usage))
+
+
+SENT = [HumanMessage("x" * 8000)]  # about 2,000 tokens of English
+
+
+def test_a_turn_that_fills_a_local_models_context_fails(monkeypatch):
+    monkeypatch.setenv("LOCAL_LLM_CONTEXT", "4096")
+    assert g._within_context(_turn(3800, 100), "qwen3:8b", SENT).usage_metadata
+    with pytest.raises(g.ContextFull, match="read 4000 tokens"):
+        g._within_context(_turn(4000, 94), "qwen3:8b", SENT)
+
+
+def test_a_prompt_cut_to_half_the_context_fails_too(monkeypatch):
+    monkeypatch.setenv("LOCAL_LLM_CONTEXT", "4096")
+    long_prompt = [HumanMessage("x" * 44_000)]  # about 11,000 tokens
+    with pytest.raises(g.ContextFull, match="44000-character prompt"):
+        g._within_context(_turn(2050, 5), "qwen3:8b", long_prompt)
+
+
+def test_a_hosted_model_has_no_context_to_fill():
+    assert g._within_context(_turn(90_000, 100), "gpt-5-nano", SENT).usage_metadata

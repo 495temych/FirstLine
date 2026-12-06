@@ -135,7 +135,7 @@ it("shows how the batch went, and sends the money to its own view", async () => 
   expect(within(value).getByText("1:15")).toBeDefined();
   expect(within(value).getByText("CHF 0.0144")).toBeDefined();
   expect(
-    within(value).getByText(/is under Is it worth it\?, Money/),
+    within(value).getByText(/is in the ROI Calculator, under Start here/),
   ).toBeDefined();
 });
 
@@ -171,7 +171,11 @@ it("shows a ticket's evidence, reasoning and proposal", async () => {
 
 it("shows the ticket's trace from Langfuse", async () => {
   await open(queueTicket.title);
-  expect(await screen.findByText("Search the knowledge base")).toBeDefined();
+  expect(
+    await screen.findByText("Search the knowledge base", {
+      selector: ".step-name",
+    }),
+  ).toBeDefined();
   expect(screen.getByText("Model call")).toBeDefined();
   expect(screen.getByText(/3’564 tokens in|3'564 tokens in/)).toBeDefined();
   const link = screen.getByRole("link", { name: /Open the full trace/ });
@@ -249,7 +253,8 @@ it("rejects a decision only with a reason, and shows a refusal", async () => {
 it("shows what happened to a closed ticket", async () => {
   await open("VPN certificate expired");
   expect(screen.getByText("Rerouted to NET-VPN")).toBeDefined();
-  expect(screen.getByText(/Ticket #INC1234567 opened/)).toBeDefined();
+  const drawer = screen.getByRole("complementary", { name: "Ticket" });
+  expect(within(drawer).getByText(/Ticket #INC1234567 opened/)).toBeDefined();
   expect(screen.getByText(/Decided in 1:15/)).toBeDefined();
 });
 

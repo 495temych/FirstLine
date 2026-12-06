@@ -1,4 +1,18 @@
+/* A ticket's Langfuse trace as tool-call rows, after Kokonut UI's "AI Tool
+   Calls" (MIT, kokonutui.com): each step with its tool's icon and plain name,
+   a bar for when it ran, its time, and its tokens and cost for a model call. */
 import { useEffect, useState } from "react";
+import {
+  RiFlowChart,
+  RiHistoryLine,
+  RiLightbulbLine,
+  RiPauseLine,
+  RiSearchLine,
+  RiShieldCheckLine,
+  RiTerminalBoxLine,
+  RiToolsLine,
+  RiUserSearchLine,
+} from "@remixicon/react";
 import { api, type Trace, type TraceStep } from "./api";
 import { rappen } from "./format";
 
@@ -10,17 +24,50 @@ const labels: Record<string, string> = {
   LangGraph: "Agent run",
   retrieve: "Search the knowledge base",
   triage: "Decide",
+  investigate: "Look things up, then decide",
+  at_limit: "Stop at the limit",
+  enforce: "Apply the rules",
+  lookup_requester: "Look up the requester",
+  find_similar_incidents: "Find similar incidents",
+  run_check: "Run a check",
   ChatAnthropic: "Model call",
+  ChatOpenAI: "Model call",
   confirm_fix: "Hold for the technician",
   confirm_ticket: "Hold for the technician",
   self_serve_wait: "Hold for the technician",
 };
+
+const ICONS: Record<string, typeof RiToolsLine> = {
+  queue: RiFlowChart,
+  LangGraph: RiFlowChart,
+  retrieve: RiSearchLine,
+  triage: RiLightbulbLine,
+  investigate: RiLightbulbLine,
+  at_limit: RiPauseLine,
+  enforce: RiShieldCheckLine,
+  lookup_requester: RiUserSearchLine,
+  find_similar_incidents: RiHistoryLine,
+  run_check: RiTerminalBoxLine,
+  confirm_fix: RiPauseLine,
+  confirm_ticket: RiPauseLine,
+  self_serve_wait: RiPauseLine,
+};
+
+/** A model call is drawn as thinking, whatever its graph names it. */
+const iconKey = (step: TraceStep) =>
+  step.type === "GENERATION" ? "triage" : step.name;
+
+function TraceIcon({ step }: Readonly<{ step: TraceStep }>) {
+  const Icon = ICONS[iconKey(step)] ?? RiToolsLine;
+  return <Icon className="step-icon" aria-hidden="true" />;
+}
 
 function Step({ step, total }: Readonly<{ step: TraceStep; total: number }>) {
   const left = (step.start_ms / total) * 100;
   const width = Math.max((step.duration_ms / total) * 100, 0.5);
   return (
     <li className={step.type === "GENERATION" ? "generation" : undefined}>
+      <TraceIcon step={step} />
       <span className="step-name">
         {labels[step.name] ?? step.name}
         {step.model && <small>{step.model}</small>}

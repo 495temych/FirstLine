@@ -15,10 +15,12 @@ export interface Investigation {
 
 export interface BenchmarkEntry {
   design?: "one call" | "loop";
+  mode?: "queue" | "assistant";
+  /** Tickets closed rightly with no technician, in the Assistant. */
+  automated_right?: number | null;
   investigation?: Investigation | null;
   model: string;
   label: string;
-  kind: "model" | "yardstick";
   source: string;
   sample: boolean;
   serving: {
@@ -56,6 +58,15 @@ export interface Benchmark {
   insights: { question: string; answer: string }[];
   catch_rate: number;
   loop: LoopView;
+  assistant: AssistantView;
+}
+
+/** The real-time workload, benchmarked on its own runs and its speed. */
+export interface AssistantView {
+  sets: Record<BenchmarkSet, { set: BenchmarkSet; entries: BenchmarkEntry[] }>;
+  rule: string;
+  p90_limit_sec: number;
+  chosen: { model: string | null; label: string | null; best: string } | null;
 }
 
 /** One model's loop run beside its own one call on the same tickets. */
@@ -86,15 +97,7 @@ export interface LoopView {
   verdicts: Record<string, LoopVerdict>;
 }
 
-export type Axis = "cost" | "time";
-
 const PER = 1000; // costs read per 1'000 tickets, so they aren't all zeros
-
-/** Where a model sits across: its cost per 1'000 tickets, or its median time. */
-export function across(e: BenchmarkEntry, axis: Axis) {
-  if (axis === "time") return e.time_p50_sec;
-  return e.cost_chf === null ? null : e.cost_chf * PER;
-}
 
 export const perThousand = (cost: number | null) =>
   cost === null ? "unknown" : francs(cost * PER);
@@ -164,6 +167,10 @@ export function placeLabels(
       { x: l.x - 10, y: l.y - 9, anchor: "end" },
       { x: l.x + 10, y: l.y + 19, anchor: "start" },
       { x: l.x - 10, y: l.y + 19, anchor: "end" },
+      { x: l.x + 10, y: l.y - 27, anchor: "start" },
+      { x: l.x - 10, y: l.y - 27, anchor: "end" },
+      { x: l.x + 10, y: l.y + 37, anchor: "start" },
+      { x: l.x - 10, y: l.y + 37, anchor: "end" },
     ];
     const fits = (o: LabelSpot) => {
       const b = box(o, l.text);
@@ -180,36 +187,6 @@ export function placeLabels(
     taken.push(box(spot, l.text));
     return spot;
   });
-}
-
-/** Where to label a horizontal line: at either end, above or below it, wherever the
- * label covers the fewest dots. */
-export function quietSide(
-  y: number,
-  text: string,
-  dots: Spot[],
-  bounds: Pick<Box, "left" | "right">,
-): LabelSpot {
-  const covered = (spot: LabelSpot) => {
-    const b = box(spot, text);
-    return dots.filter(
-      (d) =>
-        d.x + 6 > b.left &&
-        d.x - 6 < b.right &&
-        d.y + 6 > b.top &&
-        d.y - 6 < b.bottom,
-    ).length;
-  };
-  const options: LabelSpot[] = [
-    { x: bounds.left + 4, y: y - 6, anchor: "start" },
-    { x: bounds.right - 4, y: y - 6, anchor: "end" },
-    { x: bounds.left + 4, y: y + 16, anchor: "start" },
-    { x: bounds.right - 4, y: y + 16, anchor: "end" },
-  ];
-  return options.reduce(
-    (best, o) => (covered(o) < covered(best) ? o : best),
-    options[0],
-  );
 }
 
 /** Round steps between two values, for an axis. */

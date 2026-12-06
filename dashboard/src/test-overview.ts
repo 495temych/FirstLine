@@ -25,7 +25,6 @@ export const overview: Overview = {
     path_margin: 0.076,
     cost_per_ticket_chf: 0.0051,
     time_per_ticket_sec: 5.3,
-    classifier_path_accuracy: 0.93,
   },
   trunk: ["retrieve", "triage"],
   lines: [
@@ -57,6 +56,7 @@ export const overview: Overview = {
   stations: {
     retrieve: station("Search the knowledge base"),
     triage: station("Decide"),
+    investigate: station("Investigate"),
     confirm_fix: station("Approve the fix", true),
     execute_tool: station("Run the fix"),
     confirm_ticket: station("Approve the ticket", true),

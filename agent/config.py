@@ -22,15 +22,20 @@ PAST_TICKETS_FILE = TICKETS_DIR / "past_tickets.json"
 EVALS_DIR = ROOT / "data" / "evals"
 SOURCE_DIR = ROOT / "labs" / "synthetic_tickets"
 DEFAULT_MODEL = "google/gemini-3.1-flash-lite"  # the owner's choice, docs/DECISIONS.md
+# Each workload's model, by its benchmark (docs/DECISIONS.md): the Queue is an
+# overnight batch on the owner's own PC, and the Assistant answers in real time on a
+# hosted model. The Queue runs on QUEUE_MODEL_NAME, or this model, and the Assistant
+# on MODEL_NAME, so one server runs both. An evaluation pins both to its model.
+QUEUE_MODEL = "qwen3:8b"
 
 USD_TO_CHF = 0.80  # an assumption, for showing model cost in francs
 
 # How the agent works a ticket: one model call, or a loop of read-only lookups first.
+# Both workloads run the loop (docs/DECISIONS.md); one call stays as the control an
+# evaluation can choose with --design or DESIGN.
 Design = Literal["one call", "loop"]
 DESIGNS: tuple[Design, ...] = get_args(Design)
-DEFAULT_DESIGN: Design = "one call"
-# The Assistant shows each step as it happens, so it runs the loop, before 7b measures
-# it (docs/DECISIONS.md). The Queue and evaluations use DESIGN.
+DEFAULT_DESIGN: Design = "loop"
 ASSISTANT_DESIGN: Design = "loop"
 # The loop's limits, per ticket. At either one it stops and escalates what it found.
 MAX_LOOKUPS = 6
@@ -45,6 +50,16 @@ load_dotenv(ROOT / ".env")
 def model_name() -> str:
     """Return the model in MODEL_NAME, or the default if it is unset or blank."""
     return os.getenv("MODEL_NAME") or DEFAULT_MODEL
+
+
+def queue_model() -> str:
+    """Return the model a live Queue batch runs: QUEUE_MODEL_NAME, or QUEUE_MODEL."""
+    return os.getenv("QUEUE_MODEL_NAME") or QUEUE_MODEL
+
+
+def model_for(mode: str) -> str:
+    """The model that decides in a workload: the Queue's own, or MODEL_NAME's."""
+    return queue_model() if mode == "queue" else model_name()
 
 
 def design() -> Design:

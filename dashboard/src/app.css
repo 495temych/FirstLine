@@ -1,0 +1,12 @@
+/* The stylesheet the app loads. BoardUI's Tailwind theme comes first; the
+ * dashboard's own styles.css sits in a layer of its own between Tailwind's
+ * base and its utilities, so BoardUI's classes win over the older global
+ * rules and the pages keep their own. foundry.css, outside any layer, holds
+ * the theme's tokens for both modes. See docs/BRAND.md. */
+@layer theme, base, firstline, components, utilities;
+
+@import "./styles/globals.css";
+/* React Flow's own rules sit under ours, so the Queue's graph takes our look. */
+@import "@xyflow/react/dist/base.css" layer(base);
+@import "./styles.css" layer(firstline);
+@import "./foundry.css";

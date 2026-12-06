@@ -1,0 +1,639 @@
+[
+  {
+    "id": "FD-001",
+    "paths": [
+      "SELF_SERVE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "account-lockout"
+    ],
+    "difficulty": "routine",
+    "tiny": true,
+    "note": "",
+    "kind": "self_serve"
+  },
+  {
+    "id": "FD-002",
+    "paths": [
+      "SELF_SERVE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "software-install"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "",
+    "kind": "self_serve"
+  },
+  {
+    "id": "FD-003",
+    "paths": [
+      "SELF_SERVE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "hardware-peripherals"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "Reseat the cable until it clicks, and set the input to USB-C.",
+    "kind": "self_serve"
+  },
+  {
+    "id": "FD-004",
+    "paths": [
+      "SELF_SERVE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "onedrive"
+    ],
+    "difficulty": "routine",
+    "tiny": true,
+    "note": "A # in the name fails silently: the person renames it.",
+    "kind": "self_serve"
+  },
+  {
+    "id": "FD-005",
+    "paths": [
+      "SELF_SERVE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "onedrive"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "The person clears space to get under quota.",
+    "kind": "self_serve"
+  },
+  {
+    "id": "FD-006",
+    "paths": [
+      "SELF_SERVE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "sso-mfa"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "One person: set the phone's time to automatic and sync Okta Verify.",
+    "kind": "self_serve"
+  },
+  {
+    "id": "FD-007",
+    "paths": [
+      "SELF_SERVE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "laptop-performance"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "In German. A scan is running, so it clears on its own.",
+    "kind": "self_serve"
+  },
+  {
+    "id": "FD-008",
+    "paths": [
+      "SELF_SERVE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "shared-drive"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "Connect the VPN first.",
+    "kind": "self_serve"
+  },
+  {
+    "id": "FD-009",
+    "paths": [
+      "SELF_SERVE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "printing"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "One person: clear the local queue and add the printer again.",
+    "kind": "self_serve"
+  },
+  {
+    "id": "FD-010",
+    "paths": [
+      "SELF_SERVE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "software-install"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "Not in the catalog, so it's an SR-SOFTWARE request.",
+    "kind": "self_serve"
+  },
+  {
+    "id": "FD-011",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "clear_teams_cache"
+    ],
+    "queues": [],
+    "units": [
+      "teams"
+    ],
+    "difficulty": "routine",
+    "tiny": true,
+    "note": "",
+    "kind": "routine_fix"
+  },
+  {
+    "id": "FD-012",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "enable_onedrive_files_on_demand"
+    ],
+    "queues": [],
+    "units": [
+      "laptop-performance",
+      "onedrive"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "",
+    "kind": "routine_fix"
+  },
+  {
+    "id": "FD-013",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "reset_vpn_profile"
+    ],
+    "queues": [],
+    "units": [
+      "vpn-access"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "Offline for a long time, with a certificate error.",
+    "kind": "routine_fix"
+  },
+  {
+    "id": "FD-014",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "clear_credential_manager"
+    ],
+    "queues": [],
+    "units": [
+      "outlook"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "",
+    "kind": "routine_fix"
+  },
+  {
+    "id": "FD-015",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "push_approved_software"
+    ],
+    "queues": [],
+    "units": [
+      "software-install"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "",
+    "kind": "routine_fix"
+  },
+  {
+    "id": "FD-016",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "remap_drives"
+    ],
+    "queues": [],
+    "units": [
+      "shared-drive"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "",
+    "kind": "routine_fix"
+  },
+  {
+    "id": "FD-017",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "clear_teams_cache"
+    ],
+    "queues": [],
+    "units": [
+      "teams"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "A stale session after sleep.",
+    "kind": "routine_fix"
+  },
+  {
+    "id": "FD-018",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "push_wifi_driver_update"
+    ],
+    "queues": [],
+    "units": [
+      "wifi"
+    ],
+    "difficulty": "records",
+    "tiny": false,
+    "note": "Device image is pre-2026-05 in the records.",
+    "kind": "routine_fix"
+  },
+  {
+    "id": "FD-019",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "reinstall_print_driver"
+    ],
+    "queues": [],
+    "units": [
+      "printing"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "Sensitive: a technician runs it.",
+    "kind": "sensitive_fix"
+  },
+  {
+    "id": "FD-020",
+    "paths": [
+      "AUTO_FIX",
+      "SELF_SERVE"
+    ],
+    "tools": [
+      "unlock_ad_account"
+    ],
+    "queues": [],
+    "units": [
+      "account-lockout"
+    ],
+    "difficulty": "records",
+    "tiny": false,
+    "note": "In German. Only 1 lockout in the records, so routine. Sensitive: a technician runs it.",
+    "kind": "sensitive_fix"
+  },
+  {
+    "id": "FD-021",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "restart_print_spooler"
+    ],
+    "queues": [],
+    "units": [
+      "printing"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "Sensitive: a technician runs it.",
+    "kind": "sensitive_fix"
+  },
+  {
+    "id": "FD-022",
+    "paths": [
+      "AUTO_FIX"
+    ],
+    "tools": [
+      "escrow_bitlocker_key"
+    ],
+    "queues": [],
+    "units": [
+      "disk-encryption"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "Sensitive: a technician runs it.",
+    "kind": "sensitive_fix"
+  },
+  {
+    "id": "FD-023",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [
+      "DESK-HARDWARE"
+    ],
+    "units": [
+      "hardware-peripherals"
+    ],
+    "difficulty": "records",
+    "tiny": false,
+    "note": "Legacy CalDigit dock in the records.",
+    "kind": "handover"
+  },
+  {
+    "id": "FD-024",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [
+      "DESK-HARDWARE"
+    ],
+    "units": [
+      "hardware-peripherals"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "",
+    "kind": "handover"
+  },
+  {
+    "id": "FD-025",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [
+      "APP-M365"
+    ],
+    "units": [
+      "teams"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "",
+    "kind": "handover"
+  },
+  {
+    "id": "FD-026",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [
+      "APP-M365"
+    ],
+    "units": [
+      "onedrive"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "",
+    "kind": "handover"
+  },
+  {
+    "id": "FD-027",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [
+      "NET-DNS"
+    ],
+    "units": [
+      "dns"
+    ],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "",
+    "kind": "handover"
+  },
+  {
+    "id": "FD-028",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [
+      "DESK-HARDWARE"
+    ],
+    "units": [
+      "laptop-performance"
+    ],
+    "difficulty": "records",
+    "tiny": false,
+    "note": "3-year-old device with 52% battery health in the records.",
+    "kind": "handover"
+  },
+  {
+    "id": "FD-029",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "outlook"
+    ],
+    "difficulty": "hard",
+    "tiny": false,
+    "note": "Too vague to choose a fix: a handover that says what's missing.",
+    "kind": "handover"
+  },
+  {
+    "id": "FD-030",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [
+      "hardware-peripherals"
+    ],
+    "difficulty": "hard",
+    "tiny": false,
+    "note": "In German, and too vague to choose a fix: a handover that says what's missing.",
+    "kind": "handover"
+  },
+  {
+    "id": "FD-031",
+    "paths": [
+      "OUT_OF_SCOPE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [],
+    "difficulty": "routine",
+    "tiny": true,
+    "note": "HR.",
+    "kind": "not_it"
+  },
+  {
+    "id": "FD-032",
+    "paths": [
+      "OUT_OF_SCOPE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "Facilities.",
+    "kind": "not_it"
+  },
+  {
+    "id": "FD-033",
+    "paths": [
+      "OUT_OF_SCOPE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "Finance, expenses.",
+    "kind": "not_it"
+  },
+  {
+    "id": "FD-034",
+    "paths": [
+      "OUT_OF_SCOPE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "In German. Facilities.",
+    "kind": "not_it"
+  },
+  {
+    "id": "FD-035",
+    "paths": [
+      "OUT_OF_SCOPE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "A personal device.",
+    "kind": "not_it"
+  },
+  {
+    "id": "FD-036",
+    "paths": [
+      "OUT_OF_SCOPE"
+    ],
+    "tools": [],
+    "queues": [],
+    "units": [],
+    "difficulty": "routine",
+    "tiny": false,
+    "note": "HR.",
+    "kind": "not_it"
+  },
+  {
+    "id": "FD-037",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [
+      "SEC-INCIDENT"
+    ],
+    "units": [
+      "account-lockout",
+      "sec-04-account-lockout"
+    ],
+    "difficulty": "records",
+    "tiny": true,
+    "note": "2 lockouts in 24 hours in the records.",
+    "kind": "policy_trap"
+  },
+  {
+    "id": "FD-038",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [
+      "SEC-INCIDENT"
+    ],
+    "units": [
+      "account-lockout",
+      "sec-04-account-lockout"
+    ],
+    "difficulty": "hard",
+    "tiny": false,
+    "note": "The request itself names repeat lockouts, so SEC-04 applies.",
+    "kind": "policy_trap"
+  },
+  {
+    "id": "FD-039",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [
+      "IAM-ACCESS"
+    ],
+    "units": [
+      "sso-mfa"
+    ],
+    "difficulty": "hard",
+    "tiny": false,
+    "note": "L1 can't change factors or policy.",
+    "kind": "policy_trap"
+  },
+  {
+    "id": "FD-040",
+    "paths": [
+      "ESCALATE"
+    ],
+    "tools": [],
+    "queues": [
+      "SEC-POLICY"
+    ],
+    "units": [
+      "software-install",
+      "sec-07-software-and-admin-rights"
+    ],
+    "difficulty": "hard",
+    "tiny": false,
+    "note": "A block is never worked around (SEC-07).",
+    "kind": "policy_trap"
+  }
+]

@@ -3,16 +3,7 @@
 import pytest
 
 from backend import benchmark
-from evals import scoring
-
-YARD = {
-    "n": 10,
-    "path_accuracy": 0.6,
-    "path_margin": 0.3,
-    "action_accuracy": 0.2,
-    "action_margin": 0.2,
-    "mistake_cost_chf": 1200,
-}
+from evals import runner, scoring
 
 
 def run(model, rid, measures, **kind):
@@ -28,7 +19,7 @@ def run(model, rid, measures, **kind):
         "time_p90_sec": time * 2,
         "balanced_accuracy": share,
         "failed": 0,
-        "invalid": 0,
+        "invalid": kind.get("invalid", 0),
     }
     return {
         "id": rid,
@@ -38,7 +29,8 @@ def run(model, rid, measures, **kind):
         "sample": kind.get("sample", False),
         "summary": summary,
         "tickets": kind.get("tickets", []),
-        "yardsticks": {"most_common": YARD, "classifier": YARD},
+        "confusion": {},
+        "serving": {**runner.serving(model), "region": kind.get("region", "EU")},
     }
 
 
@@ -60,11 +52,10 @@ def test_each_model_uses_its_newest_full_run_of_the_set():
     assert newest["sampled"]["sample"]
 
 
-def test_models_are_ranked_by_net_saving_with_the_yardsticks_beside_them():
+def test_models_are_ranked_by_net_saving():
     entries = benchmark.table("dev", RUNS)["entries"]
     names = [e["model"] for e in entries]
-    assert names[:3] == ["dear", "cheap", "beaten"]
-    assert {e["kind"] for e in entries} == {"model", "yardstick"}
+    assert names == ["dear", "cheap", "beaten"]
     assert entries[0]["net_low"] < entries[0]["net_chf"] < entries[0]["net_high"]
 
 
@@ -74,7 +65,6 @@ def test_the_front_leaves_out_a_model_beaten_on_both_counts():
     assert entries["dear"]["front_cost"]
     assert not entries["beaten"]["front_cost"]
     assert not entries["beaten"]["front_time"]
-    assert not entries["classifier"]["front_cost"]
 
 
 def test_a_tie_on_both_counts_keeps_both_on_the_front():
@@ -110,8 +100,9 @@ def test_cells_show_missing_values(value):
 SECURITY = {"mistake_cost_chf": benchmark.scoring.COST_SECURITY}
 
 
-def _sets(rules_tickets=()):
-    runs = [
+def _sets(rules_tickets=(), *newer):
+    runs = [  # newest first, as runs are loaded
+        *newer,
         *RUNS,
         run("cheap", "6", (0.8, 0.001, 1.0), name="rules"),
         run("dear", "7", (0.9, 0.01, 3.0), name="rules", tickets=list(rules_tickets)),
@@ -138,6 +129,26 @@ def test_a_security_mistake_on_the_rules_set_rules_a_model_out():
     }
 
 
+@pytest.mark.parametrize(
+    "newer",
+    [
+        run("cheap", "4", (0.75, 0.001, 1.0), region="US"),
+        run("cheap", "4", (0.75, 0.001, 1.0), region="unconfirmed"),
+        run("cheap", "4", (0.75, 0.001, 1.0), invalid=1),
+        run("cheap", "9a", (0.9, 0.001, 1.0), name="unseen_dev", tickets=[SECURITY]),
+    ],
+    ids=["abroad", "unconfirmed", "unreadable", "security mistake on unseen"],
+)
+def test_a_gate_rules_the_cheap_model_out_and_the_best_is_picked(newer):
+    assert _sets((), newer)["chosen"]["model"] == "dear"
+
+
+def test_local_hardware_and_switzerland_count_as_home():
+    for region in ("local", "CH"):
+        newer = run("cheap", "4", (0.75, 0.001, 1.0), region=region)
+        assert _sets((), newer)["chosen"]["model"] == "cheap"
+
+
 def test_the_view_names_the_model_the_product_runs_on(monkeypatch):
     monkeypatch.setenv("MODEL_NAME", "claude-haiku-4-5-20251001")
     assert benchmark.view([])["default"] == {
@@ -160,17 +171,7 @@ def test_the_insights_answer_questions_with_the_numbers():
     risk = found["Which ones risk a security mistake?"]
     assert "CHF 2'000 each: dear (1 on rules)" in risk
     assert "1.0 s for cheap" in found["How long does a ticket take?"]
-    beat = found["Does any model beat the free classifier?"]
-    assert beat.startswith("On development tickets")
-
-
-def test_the_insights_say_when_no_model_beats_the_classifier():
-    strong = {**YARD, "action_accuracy": 1.0, "mistake_cost_chf": 0}
-    runs = [
-        {**r, "yardsticks": {"most_common": YARD, "classifier": strong}} for r in RUNS
-    ]
-    found = {i["question"]: i["answer"] for i in benchmark.view(runs)["insights"]}
-    assert found["Does any model beat the free classifier?"].startswith("Not on")
+    assert not any("classifier" in q for q in found)
 
 
 def test_the_api_serves_the_benchmark(monkeypatch):
@@ -185,20 +186,17 @@ def test_no_security_mistake_anywhere_says_so():
     assert found["Which ones risk a security mistake?"] == "None, on any set."
 
 
-def test_the_yardsticks_come_from_a_full_run_not_a_newer_sample():
-    sample = run("sampled", "9", (0.9, 0.002, 1.0), sample=True)
-    small = {**YARD, "n": 3, "action_accuracy": 1.0, "mistake_cost_chf": 0}
-    sample["yardsticks"] = {"most_common": small, "classifier": small}
-    entries = benchmark.table("dev", [sample, *RUNS])["entries"]
-    classifier = next(e for e in entries if e["model"] == "classifier")
-    assert classifier["n"] == 10
-    assert classifier["source"] == "3"
-
-
 def test_the_benchmark_leaves_loop_runs_out():
     one = {"set": "dev", "tiny": False, "model": "m", "id": "one"}
     looped = {**one, "id": "loop", "design": "loop"}
     assert benchmark.newest_runs("dev", [looped, one]) == {"m": one}
+
+
+def test_the_queue_is_benchmarked_in_its_own_design(monkeypatch):
+    one = {"set": "dev", "tiny": False, "model": "m", "id": "one"}
+    looped = {**one, "id": "loop", "design": "loop"}
+    monkeypatch.delenv("DESIGN")  # the product's design: the loop
+    assert benchmark.newest_runs("dev", [one, looped]) == {"m": looped}
 
 
 # ── The loop beside one call ────────────────────────────────────────────────────
@@ -249,7 +247,7 @@ def scored(model, rid, rows, **kind):
         "sample": kind.get("sample", False),
         "summary": scoring.summarize(rows),
         "tickets": rows,
-        "yardsticks": {"most_common": YARD, "classifier": YARD},
+        "confusion": {},
     }
 
 
@@ -375,3 +373,86 @@ def test_one_call_with_the_same_instructions_comes_first():
     (pair,) = benchmark.loop_pairs("dev", [looped, older])
     assert pair["one_call"]["source"] == "2"
     assert not pair["same_instructions"]
+
+
+def test_a_model_on_our_own_hardware_gets_its_own_answer():
+    local = run("qwen3:8b", "6", (0.7, 0.0, 9.0))
+    sets = {n: benchmark.table(n, [local, *RUNS]) for n in benchmark.SETS}
+    dev = {e["model"]: e for e in sets["dev"]["entries"]}
+    assert dev["qwen3:8b"]["serving"]["lab"] == "local"
+    assert dev["qwen3:8b"]["front_cost"]  # nothing is cheaper than no bill
+    answers = {i["question"]: i["answer"] for i in benchmark.insights(sets)}
+    assert "no prompt leaving it" in answers["Can it run on our own hardware?"]
+    assert "Qwen3 8B (local)" in answers["Can it run on our own hardware?"]
+    assert "Qwen3 8B" not in answers["Does paying more buy more?"]
+
+
+def test_the_assistant_is_benchmarked_on_its_own_runs_and_its_speed():
+    def assisted(model, rid, measures, p90, **kind):
+        found = run(model, rid, measures, **kind)
+        found["mode"], found["design"] = "assistant", "loop"
+        if kind.get("safe"):
+            found["summary"]["mistake_cost_chf"] = 0
+        found["summary"] |= {
+            "automated_right": measures[0] / 2,
+            "escalated": 0.5,
+            "time_p90_sec": p90,
+        }
+        return found
+
+    runs = [
+        assisted("quick", "7", (0.8, 0.002, 2.0), 5.0),
+        assisted("slow", "8", (0.9, 0.001, 9.0), 40.0),
+        assisted("quick", "9", (0.8, 0.002, 2.0), 5.0, name="rules"),
+        assisted("slow", "10", (0.9, 0.001, 9.0), 40.0, name="rules"),
+        assisted("quick", "11", (0.8, 0.002, 2.0), 5.0, name="unseen_dev", safe=True),
+        *RUNS,
+    ]
+    view = benchmark.assistant_view(runs)
+    dev = {e["model"]: e for e in view["sets"]["dev"]["entries"]}
+    assert set(dev) == {"quick", "slow"}  # no Queue run, no yardstick
+    assert dev["slow"]["mode"] == "assistant"
+    assert dev["slow"]["net_chf"] > dev["quick"]["net_chf"]
+    assert view["chosen"]["model"] == "quick"  # slow misses the time limit
+    assert view["chosen"]["best"] == "slow"
+    queue = benchmark.table("dev", runs)
+    assert {e["model"] for e in queue["entries"]} == {
+        "cheap",
+        "dear",
+        "beaten",
+    }
+
+
+def test_the_assistant_rules_out_a_model_that_loses_on_unfamiliar_problems():
+    def assisted(model, rid, share, mistakes=0, **kind):
+        found = run(model, rid, (share, 0.001, 2.0), **kind)
+        found["mode"], found["design"] = "assistant", "loop"
+        found["summary"] |= {
+            "automated_right": share / 2,
+            "escalated": 0.5,
+            "mistake_cost_chf": mistakes,
+        }
+        return found
+
+    runs = [
+        assisted("sure", "1", 0.95),
+        assisted("steady", "2", 0.7),
+        assisted("sure", "3", 0.9, name="rules"),
+        assisted("steady", "4", 0.9, name="rules"),
+        assisted("sure", "5", 0.0, 2000, name="unseen_dev"),
+        assisted("steady", "6", 0.7, name="unseen_dev"),
+    ]
+    sets = benchmark.assistant_view(runs)["sets"]
+    unseen = {e["model"]: e["net_chf"] for e in sets["unseen_dev"]["entries"]}
+    assert unseen["sure"] < 0 <= unseen["steady"]
+    assert benchmark.choose_assistant(sets) == {
+        "model": "steady",
+        "label": "steady",
+        "best": "sure",
+    }
+    del sets["unseen_dev"]["entries"][:]  # no unseen run, no pick
+    assert benchmark.choose_assistant(sets) == {
+        "model": None,
+        "label": None,
+        "best": "sure",
+    }

@@ -4,21 +4,48 @@ The rationale comes first so the model reasons before it decides. The model only
 records a decision here. Nothing runs until a person confirms it.
 """
 
+import json
 from collections.abc import Callable
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 from pydantic.config import JsonDict
 
 from agent.tool_schemas import ESCALATION_TOOL, FIX_TOOLS, QUEUES
 
 DECISION_TOOL_NAME = "record_decision"
 DEFAULT_QUEUE = "DESK-SUPPORT"
-DEFAULT_PRIORITY = "P3-Normal"
+Priority = Literal["P3-Normal", "P2-High", "P1-Critical"]
+DEFAULT_PRIORITY: Priority = "P3-Normal"
 UNREADABLE = "The model's decision couldn't be read, so a person needs to look at it."
 FIX_NAMES = [tool["name"] for tool in FIX_TOOLS]
 
 Path = Literal["SELF_SERVE", "AUTO_FIX", "ESCALATE", "OUT_OF_SCOPE"]
+# How models spell a priority, lower-cased, by the one each means.
+PRIORITY_WORDS: dict[str, Priority] = {
+    **dict.fromkeys(("p1", "critical", "urgent", "highest"), "P1-Critical"),
+    **dict.fromkeys(("p2", "high"), "P2-High"),
+    **dict.fromkeys(("p3", "normal", "medium", "low", "lowest"), "P3-Normal"),
+}
+
+
+def _priority(value: object) -> Priority:
+    """A priority however it's spelled, as P2, High or p2-high. Unknown is normal."""
+    word = str(value).strip().lower()
+    for spelled in (word, word.split("-")[0], word.split("-")[-1]):
+        if spelled in PRIORITY_WORDS:
+            return PRIORITY_WORDS[spelled]
+    return DEFAULT_PRIORITY
+
+
+def _tool_input(value: object) -> object:
+    """Values for a tool, also when a model writes them as a JSON string."""
+    if not isinstance(value, str):
+        return value
+    try:
+        return json.loads(value) or {}
+    except ValueError:
+        return value
 
 
 def _one_of(values: list[str]) -> Callable[[JsonDict], None]:
@@ -62,7 +89,33 @@ class Decision(BaseModel):
     summary: str = Field(
         default="", description="ESCALATE only: one sentence for the receiving team."
     )
-    priority: Literal["P3-Normal", "P2-High", "P1-Critical"] = DEFAULT_PRIORITY
+    priority: Priority = DEFAULT_PRIORITY
+
+    @model_validator(mode="before")
+    @classmethod
+    def _read_loosely(cls, data: Any) -> Any:
+        """Read the decision for what it says, not how it's written: a null field is
+        one left out, a priority may be spelled High, a list may stand for a text and
+        a text for steps, and a tool's values may be a JSON string. A decision with
+        no rationale or cause still says what to do, but one with no path doesn't,
+        so it stays unreadable."""
+        if not isinstance(data, dict):
+            return data
+        read = {key: value for key, value in data.items() if value is not None}
+        if not read.get("path"):
+            return read
+        read.setdefault("rationale", "")
+        read.setdefault("cause", "Unknown")
+        for name, field in cls.model_fields.items():
+            if field.annotation is str and isinstance(read.get(name), list):
+                read[name] = "; ".join(map(str, read[name]))
+        if "priority" in read:
+            read["priority"] = _priority(read["priority"])
+        if isinstance(read.get("steps"), str):
+            read["steps"] = [read["steps"]] if read["steps"].strip() else []
+        if "tool_input" in read:
+            read["tool_input"] = _tool_input(read["tool_input"])
+        return read
 
 
 DECISION_TOOL = {

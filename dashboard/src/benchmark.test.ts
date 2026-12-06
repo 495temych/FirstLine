@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { placeLabels, quietSide } from "./benchmark";
+import { placeLabels } from "./benchmark";
 
 const bounds = { left: 0, right: 400, top: 0, bottom: 300 };
 
@@ -34,17 +34,4 @@ it("moves a label off a line drawn through it", () => {
     line,
   ]);
   expect(spot.y).toBeGreaterThan(100);
-});
-
-it("labels a line where the label covers no dot", () => {
-  const at = (dots: { x: number; y: number }[]) =>
-    quietSide(100, "Yardstick", dots, bounds);
-  expect(at([{ x: 380, y: 92 }])).toMatchObject({ anchor: "start", y: 94 });
-  expect(at([{ x: 20, y: 92 }])).toMatchObject({ anchor: "end", y: 94 });
-  expect(
-    at([
-      { x: 20, y: 92 },
-      { x: 380, y: 92 },
-    ]),
-  ).toMatchObject({ y: 116 });
 });

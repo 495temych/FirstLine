@@ -127,7 +127,12 @@ def test_memory_and_postgres_keep_the_same_record(postgres_store):
         store.started("INC2")
         store.failed("INC2", "Timeout")
         return [
-            {**t, "batch": None, "reviewed_at": bool(t["reviewed_at"])}
+            {
+                **t,
+                "batch": None,
+                "reviewed_at": bool(t["reviewed_at"]),
+                "arrived_at": bool(t["arrived_at"]),
+            }
             for t in store.tickets()
         ]
 

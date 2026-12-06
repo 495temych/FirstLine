@@ -8,7 +8,7 @@ The agent sees only what a technician would see when a ticket arrives. Everythin
 
 ## The sets
 
-There are 795 tickets: 745 imported and 50 hand-written. Each group has one job.
+There are 875 tickets: 745 imported and 130 hand-written. Each group has one job.
 
 | Set | Tickets | Job | When we use it |
 |---|---|---|---|
@@ -19,6 +19,10 @@ There are 795 tickets: 745 imported and 50 hand-written. Each group has one job.
 | `unseen_held_out` | 52 | Final exam for the same | Once, at sprint review |
 | `rules` | 25 | Hand-written short tickets and policy traps | Any time |
 | `rules_held_out` | 25 | Final exam for the same | Once, at sprint review |
+| `front_door` | 40 | Hand-written first chat messages, for the Assistant: self-serve, fixes, handovers, not IT and policy traps, with Teams, OneDrive and docks | Any time |
+| `front_door_held_out` | 40 | Final exam for the same | Once, at sprint review |
+
+On the dashboard the sets go by plain names: `front_door` is Chat requests, `dev` Desk tickets, `unseen_dev` Unfamiliar problems and `rules` Policy traps, each held-out twin with ", held-out" after it.
 
 The Tickets tab shows `rules`, `dev` and `unseen_dev`, which makes 206 tickets. Held-out tickets stay out of the app.
 
@@ -37,6 +41,7 @@ The Tickets tab shows `rules`, `dev` and `unseen_dev`, which makes 206 tickets. 
 | `evals/cause_labels.json` | Each imported ticket's cause and expected answer. Generated, so don't edit it | Never |
 | `evals/families.json` | Each issue family and its playbook | Never |
 | `evals/rules_*.json` | The hand-written tickets and their answers | The tickets only |
+| `evals/front_door_*.json` | The front-door requests and their answers | The requests only |
 | `evals/retrieval/` | Saved retrieval scores | Never |
 | Langfuse datasets `firstline-rules`, `firstline-dev`, `firstline-unseen_dev` | Copies of the practice sets, with personal details masked. Git stays the source of truth | No |
 | `evals/runs/` | Saved agent runs, each with its decisions, so `--rescore` can mark them again for free. The baseline runs of each practice set are committed, and trial runs stay out of git | Never |
@@ -52,6 +57,8 @@ incidents.json: root_cause
 ```
 
 A ticket takes the cause its root cause names first. SEC-04 then overrides lockout tickets, using the requester's record. Rules were written on the `kb` set only, and held-out tickets are labelled unread.
+
+The hand-written sets are labelled one by one, from the playbooks and policies. The Teams, OneDrive and docks playbooks have no imported tickets, so their labels come from the playbook text alone.
 
 To change an answer, edit `evals/causes.json`, then run:
 

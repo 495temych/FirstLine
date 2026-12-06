@@ -17,9 +17,9 @@ const PAD = { left: 60, right: 24, top: 24, bottom: 44 };
 const PER = 1000;
 
 const setLabels: Record<BenchmarkSet, string> = {
-  dev: "Development sample",
-  unseen_dev: "Families with no playbook",
-  rules: "Rules set",
+  dev: "Desk tickets, sample",
+  unseen_dev: "Unfamiliar problems",
+  rules: "Policy traps",
 };
 
 const x = (cost: number | null) => (cost ?? 0) * PER;
@@ -158,7 +158,7 @@ function PairTable({ pairs }: Readonly<{ pairs: LoopPair[] }>) {
               "Model",
               "Net saving per ticket",
               "Cost per 1'000 tickets",
-              "Right in full",
+              "Fully right",
               "Security mistakes",
               "Lookups per ticket",
               "Labelled checks run",

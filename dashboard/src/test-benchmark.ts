@@ -7,7 +7,6 @@ const model = (
 ): BenchmarkEntry => ({
   model: name,
   label,
-  kind: "model",
   source: `20261109-dev-${name}`,
   sample: false,
   serving: { lab: "openai", provider: "openai", region: "US", effort: "none" },
@@ -29,20 +28,6 @@ const model = (
   front_time: true,
   ...fields,
 });
-
-const classifier: BenchmarkEntry = {
-  ...model("classifier", "Classifier"),
-  kind: "yardstick",
-  serving: null,
-  net_chf: 10.72,
-  cost_chf: 0,
-  time_p50_sec: null,
-  time_p90_sec: null,
-  balanced_accuracy: null,
-  security_mistakes: null,
-  front_cost: false,
-  front_time: false,
-};
 
 const dev = [
   model("dear", "Dear model", {
@@ -74,7 +59,6 @@ const dev = [
       effort: null,
     },
   }),
-  classifier,
 ];
 
 export const benchmark: Benchmark = {
@@ -93,6 +77,16 @@ export const benchmark: Benchmark = {
     },
   ],
   catch_rate: 0.9,
+  assistant: {
+    sets: {
+      dev: { set: "dev", entries: [] },
+      unseen_dev: { set: "unseen_dev", entries: [] },
+      rules: { set: "rules", entries: [] },
+    },
+    rule: "The model that saves the most, answering within 15 s.",
+    p90_limit_sec: 15,
+    chosen: null,
+  },
   loop: {
     rule: "Keep the loop for a model if it clearly saves more.",
     sets: { dev: [], unseen_dev: [], rules: [] },

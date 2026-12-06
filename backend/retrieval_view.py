@@ -1,8 +1,8 @@
 """The Retrieval page: how well the knowledge base search finds the right playbook.
 
 It reads the saved retrieval scores, which keep each ticket's ranked playbooks, and
-runs a search on any text the reader types. Search embeds the text on this machine
-and asks the index, so it calls no model and costs nothing.
+runs a search on any text the reader types. Search embeds the text and asks the
+index, so it calls no chat model and costs a fraction of a rappen.
 """
 
 import json
@@ -15,7 +15,8 @@ from pydantic import BaseModel, StringConstraints
 from agent import config, retrieval
 from evals import retrieval_score, runner
 
-SHOWN_SETS = runner.REVIEW_SPLITS  # never the held-out sets, whose tickets stay unread
+# Never the held-out sets, whose tickets stay unread.
+SHOWN_SETS = (*runner.REVIEW_SPLITS, *retrieval_score.CHAT_SETS)
 
 QUESTIONS = {
     "hit_rate": "When a family has a playbook, is it the one found?",
@@ -28,8 +29,13 @@ FLOORS = {"hit_rate": retrieval_score.HIT_RATE_FLOOR}  # what `poe check` enforc
 
 @cache
 def _titles() -> dict[str, str]:
+    """Each ticket's title, and each chat request's text, which is its own title."""
     tickets = json.loads((config.TICKETS_DIR / "tickets.json").read_text())
-    return {t["id"]: t["title"] for t in tickets}
+    titles = {t["id"]: t["title"] for t in tickets}
+    for name in retrieval_score.CHAT_SETS:
+        chat = json.loads((config.EVALS_DIR / f"{name}_tickets.json").read_text())
+        titles |= {t["id"]: t["text"] for t in chat}
+    return titles
 
 
 def _latest(runs: list[dict], name: str) -> dict | None:
@@ -50,6 +56,7 @@ def _history(runs: list[dict]) -> list[dict]:
             "date": r["date"],
             "set": r["set"],
             "kb_version": r["kb_version"],
+            "embedding_model": r.get("embedding_model", retrieval.LOCAL_MODEL),
             "summary": r["summary"],
         }
         for r in reversed(runs)
@@ -90,13 +97,10 @@ def read_retrieval() -> dict:
         "questions": QUESTIONS,
         "floors": FLOORS,
         "rule": {
-            "sure": retrieval.PLAYBOOK_SURE,
-            "threshold": retrieval.PLAYBOOK_THRESHOLD,
-            "margin": retrieval.PLAYBOOK_MARGIN,
-            "support": retrieval.SUPPORT_THRESHOLD,
+            **retrieval.bar()._asdict(),
             "top_k": retrieval.TOP_K,
         },
-        "embedding_model": retrieval.EMBEDDING_MODEL,
+        "embedding_model": retrieval.embedding_model(),
         "kb_version": retrieval.kb_version(),
         "decision": _decision(),
     }

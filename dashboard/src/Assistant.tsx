@@ -3,6 +3,7 @@ import { api, type Gate, type Run } from "./api";
 import type { Person } from "./people";
 import { presets } from "./presets";
 import type { TriageExample as Example } from "./run";
+import type { Limits } from "./BudgetMeter";
 import { Details } from "./Details";
 import { Stats } from "./Stats";
 import { Thread } from "./Thread";
@@ -155,6 +156,14 @@ interface ComposerProps {
   blocked: boolean;
   limit: number | undefined;
   onSubmit: (event: SyntheticEvent) => void;
+}
+
+/** The loop's two limits, from the backend's health check once it answers. */
+function limitsOf(health?: Awaited<ReturnType<typeof api.health>>): Limits {
+  return {
+    lookups: health?.assistant_max_lookups,
+    chf: health?.assistant_limit_chf,
+  };
 }
 
 /** The message box: the request, who asks, and the switch, beside the button. */
@@ -375,7 +384,9 @@ export function Assistant() {
             <Suggestions examples={examples} onPick={pick} onPreset={setText} />
           )}
         </section>
-        {run && <Details run={run} model={health?.model} />}
+        {run && (
+          <Details run={run} model={health?.model} limits={limitsOf(health)} />
+        )}
       </div>
       <Stats refreshKey={run?.pending === null ? run.id : undefined} />
     </>

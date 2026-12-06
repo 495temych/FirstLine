@@ -1,77 +1,13 @@
+import { useState } from "react";
 import Markdown from "react-markdown";
 import type { Gate, Run } from "./api";
 import { Handover } from "./Handover";
 import { Action } from "./Action";
 import { pathLabels } from "./format";
 import { Retrieval, RuleNotice } from "./Route";
-import { answers, checklist, spent, type Item, type ItemState } from "./steps";
-
-// What each mark means, for a screen reader.
-const SAID: Record<ItemState, string> = {
-  done: "Done",
-  failed: "Failed or refused",
-  running: "Working",
-  pending: "Still to come",
-  rule: "Changed by a rule",
-};
-
-function Detail({ item }: Readonly<{ item: Item }>) {
-  const step = item.step;
-  if (!step) return null;
-  return (
-    <dl className="step-detail">
-      <div>
-        <dt>Tool</dt>
-        <dd>
-          <code>{step.tool}</code>
-        </dd>
-      </div>
-      <div>
-        <dt>Input</dt>
-        <dd>
-          <code>{JSON.stringify(step.input)}</code>
-        </dd>
-      </div>
-    </dl>
-  );
-}
-
-function Check({ item }: Readonly<{ item: Item }>) {
-  const head = (
-    <>
-      <span className="check-label">{item.label}</span>
-      {item.step && <span className="check-spent">{spent(item.step)}</span>}
-    </>
-  );
-  return (
-    <li className={`check ${item.state}`}>
-      <span className="mark" aria-hidden="true" />
-      <span className="sr-only">{SAID[item.state]}: </span>
-      {item.step ? (
-        <details>
-          <summary>{head}</summary>
-          <Detail item={item} />
-        </details>
-      ) : (
-        <div className="check-head">{head}</div>
-      )}
-      {item.result && <p className="check-result">{item.result}</p>}
-    </li>
-  );
-}
-
-/** The agent's steps as stops on one line, which takes the path's colour. */
-export function Checklist({ run }: Readonly<{ run: Run }>) {
-  const decided = run.status !== "running" && run.path;
-  const line = decided ? `path-${run.path}` : "undecided";
-  return (
-    <ol className={`checklist ${line}`} aria-label="The agent's steps">
-      {checklist(run).map((item) => (
-        <Check key={item.key} item={item} />
-      ))}
-    </ol>
-  );
-}
+import { Checklist } from "./Checklist";
+import { Sources } from "./Sources";
+import { answers } from "./steps";
 
 function Request({ run }: Readonly<{ run: Run }>) {
   const who = run.requester;
@@ -85,7 +21,10 @@ function Request({ run }: Readonly<{ run: Run }>) {
   );
 }
 
-function Decision({ run }: Readonly<{ run: Run }>) {
+function Decision({
+  run,
+  onLight,
+}: Readonly<{ run: Run; onLight: (step?: string) => void }>) {
   return (
     <div className="decision">
       <p className="path-name">{pathLabels[run.path]}</p>
@@ -97,6 +36,7 @@ function Decision({ run }: Readonly<{ run: Run }>) {
           <p>No reasoning returned.</p>
         )}
       </div>
+      <Sources run={run} onLight={onLight} />
       <details className="knowledge">
         <summary>Knowledge used</summary>
         <Retrieval run={run} />
@@ -114,6 +54,7 @@ export function Thread(
   }>,
 ) {
   const { run } = props;
+  const [lit, setLit] = useState<string>();
   const working = run.status === "running";
   const how =
     run.design === "loop"
@@ -133,8 +74,10 @@ export function Thread(
           </span>
           FirstLine <span className="design">{working ? "Working" : how}</span>
         </p>
-        <Checklist run={run} />
-        {!working && run.status !== "failed" && <Decision run={run} />}
+        <Checklist run={run} lit={lit} />
+        {!working && run.status !== "failed" && (
+          <Decision run={run} onLight={setLit} />
+        )}
       </section>
       {answers(run).map((answer) => (
         <div key={answer.gate} className="message from-person answer">

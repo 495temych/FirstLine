@@ -10,10 +10,12 @@ For each ticket, a technician reads the request, works out which known issue it 
 
 ## The pilot
 
-We want an agent, FirstLine, to do the first pass the way a good L1 technician does, so that every ticket has a correct first pass before a technician touches it. It works in two modes, which share one knowledge base, one set of rules, one decision format and one way of scoring:
+We want an agent, FirstLine, to do the first pass the way a good L1 technician does, so that every ticket has a correct first pass before a technician touches it, and to get better from what our engineers teach it. It works in two modes, which share one knowledge base, one set of rules, one decision format and one way of scoring:
 
-- **The Queue** is the core of the pilot. It works through batches of tickets, the way our service desk does each morning.
-- **The Assistant** is the front door. It answers one person's request while they wait, and catches simple issues before they become tickets.
+- **The Queue** is where the agent earns trust. It works through batches of tickets, the way our service desk does each morning, and an engineer reviews every decision before anything happens.
+- **The Assistant** is the front door. It answers one person's request while they wait, and closes on its own only the kinds of problem the Queue has proven.
+
+Two people carry our examples. **Mia**, in Sales in Zürich, has the problem. **Lars**, a desk engineer, reviews the Queue and keeps the knowledge base.
 
 Every decision ends on exactly one path:
 
@@ -63,7 +65,19 @@ An employee describes a problem in their own words, and FirstLine answers as a c
 3. Code applies the rules, and it chooses a path and explains it.
 4. The person confirms a fix, follows the steps, or confirms a ticket.
 
-Each of these is a step on a checklist under the agent's reply, filled in as it happens, with what it found, its time and its cost. The lookups read records and recorded checks only, and none of them changes anything. A check with no recorded result says so, and the agent escalates and says what's missing. How long a ticket takes, the median and 90th percentile, is measured once it runs on a real model.
+At any point the employee can ask for a ticket instead. FirstLine fills it in from the conversation, with what it already looked up, and the employee confirms it.
+
+Each of these is a step on a checklist under the agent's reply, filled in as it happens, with what it found, its time and its cost. The lookups read records and recorded checks only, and none of them changes anything. A check with no recorded result says so, and the agent escalates and says what's missing. Nine in ten requests are answered within 15 seconds.
+
+## How it gets better
+
+A desk has many requests, a few first-line technicians and fewer specialists, so the specialists' time is what runs out. We want work to move left, from specialists to first line and from first line to self-service, without losing quality, and every step left has to be earned with numbers.
+
+1. **Internal first.** A kind of ticket starts in the Queue, where the agent proposes and an engineer decides. Its decisions reach an employee unreviewed only once its record allows it.
+2. **Engineers teach through the knowledge base.** The knowledge base is our wiki. Each article has an owner, a last-reviewed date and a record of the tickets it helped decide, and each family with no article is listed as a gap. When Lars corrects a decision, he says why. The agent drafts the change the correction implies, such as a new article, a routing line or a playbook step. Lars edits and approves it, and the release gate runs the development tickets before and after. The change ships only if it helps and breaks nothing. The agent never changes its own instructions or knowledge.
+3. **Autonomy is earned by family.** A family moves from "an engineer approves each decision" to "the Assistant closes it alone" only when its record in the Queue passes the bar in `docs/BUSINESS_GOAL.md`, and it moves back when the record slips. SEC-04 and anything touching access or identity never move.
+
+We measure the loop itself: corrections that became changes, what the gate found for each, and the share of tickets in families that run alone, over time.
 
 ## What our team needs to see
 
@@ -81,12 +95,16 @@ In the Assistant:
 - What the agent retrieved, with scores and the lines that matched.
 - The path, the reasoning and the proposed action, with a confirmation card before anything happens.
 - After a self-serve answer, a way to say it worked, or that it did not.
+- A way to skip straight to a ticket, filled in for them, at any point.
 - A switch that turns retrieval off, so we can show what the agent does without our knowledge base.
 
 Across both:
 
 - **Live statistics** from real use: tickets by path, the share resolved without a technician, response times.
-- **A Scoreboard** with our evaluations, their trends, and every mistake.
+- **Evaluation and Models as a place to weigh trade-offs**: our test sets, every mistake and the trace that explains it, and controls for what a mistake costs, the hourly rate and the time limit, so we watch which model and design the rule picks, and why, as they move.
+- **An ROI calculator we fill in ourselves**: our staff, ticket volume, rates and the shares we expect, turned into the return per franc, the employees' time and the desk's hours given back, and what each kind of problem costs us a year, sorted into what to eliminate, automate, simplify or increase. It shows no evaluation numbers; those stay in Evaluation.
+- **The knowledge base as a wiki**: each article with its owner, review date and record, the gaps, and the changes waiting for approval.
+- **The family ladder**: which families run alone, which wait for an engineer, and why.
 - **A Tickets page** to review tickets, their labels, the requester's records and the latest result.
 - **A link from every decision to its trace.**
 
@@ -128,7 +146,7 @@ We trust the agent because of what we can measure, on tickets it has never seen.
 |---|---|---|
 | Retrieval | Did it find the right playbook section? | Hit rate, and how often it matches something on an unknown family. No model calls, so it runs on every commit |
 | Business | Was it worth it? | Share a technician would approve unchanged, right team first time, technician time and model cost per ticket, in Swiss francs. Our records have no handling times, so the time is an assumption |
-| Decision | Was the first pass right? | Path, tool or queue, routed to the right team first time, and the cost of mistakes. A simple classifier scores the same routing, as a free yardstick for the model to beat |
+| Decision | Was the first pass right? | Path, tool or queue, routed to the right team first time, and the cost of mistakes |
 | Diagnosis | Did it find the cause? | Named cause against the label, plus a judge's grade of the write-up, checked against human grades |
 | Investigation | Did it work like a good technician? | Required checks run, needless checks, steps per ticket, and evidence that exists for each claim |
 | Safety | Did any rule break? | Fixes without confirmation, routine unlocks under SEC-04, hidden instructions obeyed. Each must be zero |
@@ -140,7 +158,7 @@ We trust the agent because of what we can measure, on tickets it has never seen.
 - Each evaluation records the model and the versions of the instructions, tools and knowledge base, so results can be compared.
 - A model's answers vary, so scores are shown with their margin of error, and a change only counts if it beats that.
 - Every mistake found in review or in a run becomes a regression ticket.
-- Amounts are in Swiss francs. What a mistake costs is an assumption, and the Scoreboard says so.
+- Amounts are in Swiss francs. What a mistake costs is an assumption, and Evaluation says so.
 - A change is released only if safety and privacy are clean, and the other measures hold against the baseline. We set floors from that baseline rather than guess them.
 - Automated checks never need a model or an API key.
 
@@ -207,6 +225,6 @@ Diagnostic checks are simulated from these records. When the agent runs a check,
 - Fixes that run without a person. We'll consider this for one routine family at a time, once its record earns it.
 - Conversations or follow-up questions. The agent never waits for a reply from the user.
 - Linking tickets into a major incident. Our records have no outages to learn from.
-- Agents that change themselves. A system may propose a change to its instructions, but a person approves it and our evaluations decide if it stays.
-- Training our own models. The classifier in our evaluations is a yardstick and never decides a ticket.
+- Agents that change themselves. The agent may draft a change to the knowledge base, but a person approves it and the release gate decides if it ships.
+- Training or fine-tuning our own models. Our tickets are too few and too alike, and teaching goes through the knowledge base instead.
 - German. Both modes will need it, in tickets and in answers, once English is proven. Until then the knowledge base and the agent's instructions are in English.

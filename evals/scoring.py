@@ -67,18 +67,20 @@ def cause_correct(answer: dict, cause: str | None) -> bool | None:
     return (cause or "").strip().casefold() == expected.casefold()
 
 
-def expected_path(answer: dict, path: str) -> str:
-    """The one expected path: the agent's, if accepted, or else the first accepted."""
-    return path if path in answer["paths"] else answer["paths"][0]
+def expected_path(answer: dict) -> str:
+    """The row a ticket sits in: the first path its label accepts, whatever the
+    agent chose, so every model is counted against the same rows. An accepted
+    alternative still counts as right, through `path_correct`."""
+    return answer["paths"][0]
 
 
 def score_decision(
     answer: dict, path: str, tool: str | None, queue: str | None
 ) -> dict:
-    """The measures any decision-maker gets, whether the agent or a yardstick."""
+    """The measures any decision-maker gets."""
     return {
         "family": answer["family"],
-        "expected_path": expected_path(answer, path),
+        "expected_path": expected_path(answer),
         "path": path,
         "path_correct": path in answer["paths"],
         "action_correct": action_correct(answer, path, tool, queue),
@@ -120,16 +122,16 @@ def confusion(rows: list[dict]) -> dict[str, dict[str, int]]:
 
 
 def per_path(rows: list[dict]) -> dict[str, dict]:
-    """Precision and recall for each path. None where there's nothing to divide by."""
+    """Precision and recall for each path, where an answer the label accepts counts as
+    right. None where there's nothing to divide by."""
     measures = {}
     for path in PATHS:
-        right = sum(r["path"] == path == r["expected_path"] for r in rows)
-        chosen = sum(r["path"] == path for r in rows)
-        actual = sum(r["expected_path"] == path for r in rows)
+        chosen = [r for r in rows if r["path"] == path]
+        actual = [r for r in rows if r["expected_path"] == path]
         measures[path] = {
-            "precision": right / chosen if chosen else None,
-            "recall": right / actual if actual else None,
-            "n": actual,
+            "precision": _share(chosen, "path_correct") if chosen else None,
+            "recall": _share(actual, "path_correct") if actual else None,
+            "n": len(actual),
         }
     return measures
 
@@ -159,7 +161,7 @@ def cohens_kappa(rows: list[dict]) -> float | None:
     n = len(rows)
     if not n:
         return None
-    observed = sum(r["path"] == r["expected_path"] for r in rows) / n
+    observed = sum(r["path_correct"] for r in rows) / n
     chance = sum(
         sum(r["path"] == path for r in rows)
         * sum(r["expected_path"] == path for r in rows)
@@ -169,7 +171,7 @@ def cohens_kappa(rows: list[dict]) -> float | None:
 
 
 def decisions(rows: list[dict]) -> dict:
-    """The measures shared by the agent and the yardsticks."""
+    """The measures every decision gets."""
     n = len(rows)
     path, action = _share(rows, "path_correct"), _share(rows, "action_correct")
     team_rows = [r for r in rows if r["team_correct"] is not None]
@@ -255,6 +257,15 @@ def investigation_summary(rows: list[dict]) -> dict | None:
     }
 
 
+def _failed_attempts(rows: list[dict]) -> dict:
+    failed = [
+        r["mistake_cost_chf"]
+        for r in rows
+        if r["path"] in AUTOMATED and 0 < r["mistake_cost_chf"] < COST_SECURITY
+    ]
+    return {"failed_attempts": len(failed), "failed_attempts_chf": sum(failed)}
+
+
 def summarize(rows: list[dict]) -> dict:
     """The Scoreboard's measures for a list of scored tickets."""
     in_scope = [r for r in rows if r["path"] != "OUT_OF_SCOPE"]
@@ -266,6 +277,21 @@ def summarize(rows: list[dict]) -> dict:
         "cause_accuracy": _share_or_none(rows, "cause_correct"),
         "retrieval_accuracy": _share(rows, "retrieval_correct"),
         "automation_rate": len(automated) / len(in_scope) if in_scope else 0.0,
+        # Tickets closed with no technician, rightly: what the Money view counts.
+        "automated_right": (
+            sum(r["action_correct"] for r in automated) / len(rows) if rows else 0.0
+        ),
+        "escalated": (
+            sum(r["path"] == "ESCALATE" for r in rows) / len(rows) if rows else 0.0
+        ),
+        # Mistakes on tickets no technician sees, which nobody can catch.
+        "mistakes_unseen_chf": sum(
+            r["mistake_cost_chf"] for r in rows if r["path"] != "ESCALATE"
+        ),
+        # Wrong fixes and self-serve steps that aren't a security mistake. In the
+        # Assistant a failed attempt falls back to the same ticket, so they cost less
+        # there than their price, which assumes nobody notices.
+        **_failed_attempts(rows),
         "cost_per_ticket_usd": usd,
         "cost_per_ticket_chf": None if usd is None else usd * USD_TO_CHF,
         "time_per_ticket_sec": _average([r["time_sec"] for r in rows]),

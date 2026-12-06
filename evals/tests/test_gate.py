@@ -73,7 +73,7 @@ def desk(tmp_path, monkeypatch):
             return stub_result(path, answer["tools"][0], {})
         return stub_result(path)
 
-    def no_model():
+    def no_model(_):
         raise AssertionError("the gate's tests never call a model")
 
     monkeypatch.setattr(runner, "run_triage", follows_instructions)

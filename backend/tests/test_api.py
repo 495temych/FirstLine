@@ -22,7 +22,7 @@ from agent.tests.fakes import (
     steps,
     text,
 )
-from backend import main, store
+from backend import main, queue_board, store
 from evals import retrieval_score, runner
 
 AUTO_FIX = fix("reset_vpn_profile", "Reset the profile.", username="a.b")
@@ -38,6 +38,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(graph, "retrieve", lambda q: [UNIT])
     monkeypatch.setattr(runner, "RUNS_DIR", tmp_path / "runs")
     monkeypatch.setattr(retrieval_score, "RUNS_DIR", tmp_path / "retrieval")
+    monkeypatch.setattr(queue_board, "board", queue_board.Board(lambda work: work()))
     main._graph.cache_clear()
     yield TestClient(main.app)
     main._graph.cache_clear()
@@ -55,7 +56,7 @@ def finished(client, response):
 
 def start(client, monkeypatch, blocks, use_retrieval=True, requester="o.lang", **more):
     llm = FakeLLM(blocks)
-    monkeypatch.setattr(graph, "_get_llm", lambda: llm)
+    monkeypatch.setattr(graph, "_get_llm", lambda _: llm)
     body = {"text": "My ticket", "use_retrieval": use_retrieval, "requester": requester}
     return finished(client, client.post("/api/triage", json=body | more))
 
@@ -88,6 +89,7 @@ def test_health_reports_the_key(client, monkeypatch):
         "api_key": True,
         "model": models.label(config.model_name()),
         "assistant_limit_chf": config.MAX_LOOP_CHF,
+        "assistant_max_lookups": config.MAX_LOOKUPS,
     }
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     assert client.get("/api/health").json()["api_key"] is False
@@ -157,7 +159,7 @@ def test_requesters_list_the_rules_set_first(client):
 
 
 def test_a_failed_model_call_is_reported(client, monkeypatch):
-    def fail():
+    def fail(_):
         raise anthropic.APIConnectionError(request=httpx2.Request("POST", "http://x"))
 
     monkeypatch.setattr(graph, "_get_llm", fail)
@@ -172,7 +174,7 @@ def test_a_run_starts_in_the_background_and_is_read_as_it_goes(client, monkeypat
     release = threading.Event()
     llm = FakeLLM(ESCALATE)
 
-    def slow():
+    def slow(_):
         release.wait(timeout=5)
         return llm
 
@@ -201,7 +203,7 @@ def test_the_assistant_keeps_each_loop_step_with_its_cost(client, monkeypatch):
         ESCALATE,
         usage={"input_tokens": 1000, "output_tokens": 100, "total_tokens": 1100},
     )
-    monkeypatch.setattr(graph, "_get_llm", lambda: llm)
+    monkeypatch.setattr(graph, "_get_llm", lambda _: llm)
     body = {"text": "My ticket", "use_retrieval": True, "requester": "s.keller"}
     run = finished(client, client.post("/api/triage", json=body))
     first, decided = run["steps"]
@@ -222,7 +224,7 @@ def test_an_example_reads_its_own_recorded_checks(client, monkeypatch):
     llm = ScriptedLLM(
         [call("run_check", step="account-lockout-source-check")], ESCALATE
     )
-    monkeypatch.setattr(graph, "_get_llm", lambda: llm)
+    monkeypatch.setattr(graph, "_get_llm", lambda _: llm)
     body = {
         "text": example["text"],
         "use_retrieval": True,
@@ -286,7 +288,7 @@ def test_a_confirmed_fix_runs_and_is_recorded(client, monkeypatch):
 
 def test_a_declined_fix_gives_a_pre_filled_ticket(client, monkeypatch):
     run = start(client, monkeypatch, AUTO_FIX)
-    monkeypatch.setattr(graph, "_get_llm", lambda: pytest.fail("a new model call"))
+    monkeypatch.setattr(graph, "_get_llm", lambda _: pytest.fail("a new model call"))
     waiting = answer(client, run, "confirm_fix", False).json()
     assert waiting["pending"]["kind"] == "confirm_ticket"
     assert waiting["pending"]["ticket"]["source"] == "decline"
@@ -309,6 +311,36 @@ def test_escalate_creates_a_ticket_when_confirmed(client, monkeypatch):
     done = answer(client, run, "confirm_ticket", True).json()
     assert done["tool_result"]["queue"] == "SEC-INCIDENT"
     assert done["tool_result"]["ticket_number"].startswith("INC")
+
+
+def test_a_confirmed_ticket_waits_in_the_queue_for_a_technician(client, monkeypatch):
+    run = start(client, monkeypatch, ESCALATE)
+    done = answer(client, run, "confirm_ticket", True).json()
+    on_board = client.get("/api/queue").json()["tickets"]
+    assert [t["id"] for t in on_board] == [done["tool_result"]["ticket_number"]]
+    ticket = on_board[0]
+    assert ticket["origin"] == "assistant"
+    assert ticket["state"] == "review"
+    assert ticket["title"] == "My ticket"
+    assert ticket["requester"]["id"] == "o.lang"
+    assert ticket["decision"]["path"] == "ESCALATE"
+    assert ticket["decision"]["queue"] == "SEC-INCIDENT"
+
+
+def test_a_declined_fix_reaches_the_queue_as_an_escalation(client, monkeypatch):
+    run = start(client, monkeypatch, AUTO_FIX)
+    answer(client, run, "confirm_fix", False)
+    answer(client, run, "confirm_ticket", True)
+    (ticket,) = client.get("/api/queue").json()["tickets"]
+    assert ticket["decision"]["path"] == "ESCALATE"
+    assert ticket["decision"]["tool"] is None
+    assert "declined" in ticket["decision"]["summary"]
+
+
+def test_a_ticket_the_employee_declines_never_reaches_the_queue(client, monkeypatch):
+    run = start(client, monkeypatch, ESCALATE)
+    answer(client, run, "confirm_ticket", False)
+    assert client.get("/api/queue").json()["tickets"] == []
 
 
 def test_self_serve_can_be_marked_resolved(client, monkeypatch):
@@ -379,6 +411,12 @@ def test_evaluations_start_empty_and_name_the_costs(client):
     body = client.get("/api/evaluations").json()
     assert body["runs"] == []
     assert body["costs"] == {"security": 2000, "wrong": 120, "minor": 60}
+    assert body["matrices"]["assistant"]["bar"] == pytest.approx(0.2)
+    assert body["matrices"]["queue"]["key"][0]["worth"] == 18
+    assert body["models"] == {
+        "queue": config.queue_model(),
+        "assistant": config.model_name(),
+    }
 
 
 def test_evaluations_show_a_saved_run(client, monkeypatch):
@@ -386,7 +424,9 @@ def test_evaluations_show_a_saved_run(client, monkeypatch):
     runner.save_run(runner.evaluate("rules", tiny=True))
     runs = client.get("/api/evaluations").json()["runs"]
     assert len(runs) == 1
-    assert runs[0]["summary"]["n"] == 5
+    # A Queue run shows only the tickets the Assistant would hand over.
+    assert runs[0]["sliced_from"] == 5
+    assert runs[0]["summary"]["n"] == len(runs[0]["tickets"]) < 5
 
 
 def test_tickets_to_review_have_requesters_and_labels(client):
@@ -421,7 +461,8 @@ def test_held_out_tickets_stay_out_of_the_review(client):
 def test_a_held_out_run_shows_its_scores_but_no_tickets(client, monkeypatch):
     run = {"set": "held_out", "summary": {"n": 1}, "tickets": [{"id": "INC-1"}]}
     monkeypatch.setattr(main.runner, "load_runs", lambda: [run])
-    assert client.get("/api/evaluations").json()["runs"] == [{**run, "tickets": []}]
+    shown = {**run, "tickets": []}
+    assert client.get("/api/evaluations").json()["runs"] == [shown]
     assert all(t["latest"] is None for t in client.get("/api/tickets").json())
 
 

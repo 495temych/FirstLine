@@ -23,6 +23,7 @@ Rules this module follows:
 """
 
 import time
+from collections.abc import Sequence
 from functools import cache
 from typing import Literal
 
@@ -43,7 +44,7 @@ from qdrant_client.http.exceptions import ResponseHandlingException
 from typing_extensions import TypedDict
 
 from agent import actions, config, handover, loop, rules
-from agent.config import Design, model_name
+from agent.config import Design
 from agent.decision import (
     DECISION_TOOL,
     DECISION_TOOL_NAME,
@@ -53,7 +54,13 @@ from agent.decision import (
     read_decision,
     tool_guide,
 )
-from agent.models import any_tool, chat_model, tool_choice
+from agent.models import (
+    CONTEXT_MARGIN,
+    any_tool,
+    chat_model,
+    context_limit,
+    tool_choice,
+)
 from agent.retrieval import retrieve
 
 HEADER_MARKERS = 2  # the opening and closing ** of a bare markdown header
@@ -86,6 +93,7 @@ class GraphState(TypedDict):
     # The imported ticket being worked, whose recorded checks run_check reads.
     ticket_id: str | None
     design: Design
+    model: str  # the model that decides, fixed when the run starts
     # The loop's conversation with the model, and each call it made.
     messages: list[AnyMessage]
     steps: list[loop.Step]
@@ -106,7 +114,8 @@ def initial_state(
     ticket_id: str | None = None,
 ) -> GraphState:
     """Full input for a new run. Every field is set, so nothing is left to chance.
-    The design is DESIGN's, or the default. `ticket_id` names an imported ticket."""
+    The design is DESIGN's, or the default. `ticket_id` names an imported ticket.
+    The model is the workload's: the Queue's own, or MODEL_NAME's."""
     return {
         "query": query,
         "use_retrieval": use_retrieval,
@@ -126,6 +135,7 @@ def initial_state(
         "rule": None,
         "ticket_id": ticket_id,
         "design": config.design(),
+        "model": config.model_for(mode),
         "messages": [],
         "steps": [],
         "stopped": None,
@@ -258,12 +268,21 @@ def _client(name: str) -> BaseChatModel:
     return chat_model(name)
 
 
-def _get_llm() -> BaseChatModel:
-    return _client(model_name())
+def _get_llm(name: str) -> BaseChatModel:
+    return _client(name)
+
+
+PASSING_CODES = {408, 429, 500, 502, 503, 504, 529}
 
 
 def _is_api_error(exc: BaseException) -> bool:
-    """Retry transient API failures only (network, timeout, 429, 5xx/529)."""
+    """Retry transient API failures only (network, timeout, 429, 5xx/529).
+
+    OpenRouter sometimes reports a provider's failure inside a 200 reply, which the
+    client raises as a ValueError holding the error, such as a provider's 504.
+    """
+    if isinstance(exc, ValueError) and exc.args and isinstance(exc.args[0], dict):
+        return exc.args[0].get("code") in PASSING_CODES
     return isinstance(
         exc,
         (
@@ -277,7 +296,9 @@ def _is_api_error(exc: BaseException) -> bool:
     )
 
 
-MODEL_ATTEMPTS = 3  # a model call that fails for a passing reason is tried this often
+# Five attempts wait 1 + 2 + 4 + 8 s between them: long enough for a rate limit such
+# as Mistral's to clear, and the wait is timed as the model's.
+MODEL_ATTEMPTS = 5  # a model call that fails for a passing reason is tried this often
 RETRY_WAIT_SEC = 1.0  # the wait before the second attempt, doubled before each next
 
 
@@ -296,6 +317,35 @@ def _ask(model: Runnable, messages: list[AnyMessage]) -> AIMessage:
                 raise
         time.sleep(RETRY_WAIT_SEC * 2 ** (attempt - 1))
         attempt += 1
+
+
+class ContextFull(RuntimeError):
+    """A turn filled a local model's context, so its server may have cut the prompt."""
+
+
+def _within_context(
+    msg: AIMessage, model: str, sent: Sequence[AnyMessage]
+) -> AIMessage:
+    """The answer, unless the model's server may have cut its prompt. Ollama cuts a
+    prompt too long for its context without saying so, and the model then answers a
+    ticket it never saw. It may report a count near its context, or about half of it,
+    so a turn fails when it comes near the context, or when the server counted fewer
+    tokens than an eighth of the characters sent, where English runs about a quarter.
+    The ticket then counts as failed, not as a wrong answer.
+    """
+    limit = context_limit(model)
+    if limit is None:
+        return msg
+    usage = usage_of(msg)
+    used = usage["input_tokens"] + usage["output_tokens"]
+    chars = sum(len(str(m.content)) for m in sent)
+    if used >= limit - CONTEXT_MARGIN or usage["input_tokens"] < chars // 8:
+        raise ContextFull(
+            f"{model} read {usage['input_tokens']} tokens of a {chars}-character "
+            f"prompt, with a {limit}-token context, so the prompt may have been cut. "
+            "Raise the server's context and LOCAL_LLM_CONTEXT."
+        )
+    return msg
 
 
 def _is_search_error(exc: BaseException) -> bool:
@@ -318,15 +368,15 @@ def _opening(state: GraphState, extra: str = "") -> list[AnyMessage]:
 
 
 def _call_model(state: GraphState) -> tuple[AIMessage, float]:
-    llm = _get_llm()
+    llm = _get_llm(state["model"])
     if state["use_retrieval"]:
         # Tools are withheld entirely when RAG is off, not just retrieval — the agent
         # must reason in plain text only and cannot propose or execute any action.
-        choice = tool_choice(model_name(), DECISION_TOOL_NAME)
+        choice = tool_choice(state["model"], DECISION_TOOL_NAME)
         llm = llm.bind_tools([DECISION_TOOL], tool_choice=choice)
     messages = _opening(state)
     t0 = time.perf_counter()
-    msg = _ask(llm, messages)
+    msg = _within_context(_ask(llm, messages), state["model"], messages)
     return msg, time.perf_counter() - t0
 
 
@@ -364,12 +414,12 @@ def _tool_calls(msg: AIMessage) -> list[dict]:
     return [dict(call) for call in msg.tool_calls] + broken
 
 
-def _turn_usage(msg: AIMessage, elapsed: float) -> dict:
+def _turn_usage(msg: AIMessage, elapsed: float, model: str) -> dict:
     """One model turn's time, tokens and cost, priced from the list when unreported."""
     usage = usage_of(msg)
     if usage["cost_usd"] is None:
         usage["cost_usd"] = config.cost_usd(
-            model_name(), usage["input_tokens"], usage["output_tokens"]
+            model, usage["input_tokens"], usage["output_tokens"]
         )
     return {"time_sec": elapsed, **usage}
 
@@ -404,14 +454,14 @@ def _step(
     }
 
 
-def _loop_model(left: int) -> Runnable:
+def _loop_model(left: int, model: str) -> Runnable:
     """The model with the lookups and the decision, or only the decision once the
     lookups are used up."""
     if left > 0:
         offered = [*loop.LOOKUP_TOOLS, loop.LOOP_DECISION_TOOL]
-        return _get_llm().bind_tools(offered, tool_choice=any_tool(model_name()))
-    choice = tool_choice(model_name(), DECISION_TOOL_NAME)
-    return _get_llm().bind_tools([loop.LOOP_DECISION_TOOL], tool_choice=choice)
+        return _get_llm(model).bind_tools(offered, tool_choice=any_tool(model))
+    choice = tool_choice(model, DECISION_TOOL_NAME)
+    return _get_llm(model).bind_tools([loop.LOOP_DECISION_TOOL], tool_choice=choice)
 
 
 FREE = {"time_sec": 0.0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
@@ -450,8 +500,10 @@ def investigate(state: GraphState) -> dict:
     left = config.MAX_LOOKUPS - loop.lookups_used(state["steps"])
     messages = state["messages"] or _opening(state, "\n\n" + loop.guide())
     t0 = time.perf_counter()
-    msg = _ask(_loop_model(left), messages)
-    cost = _turn_usage(msg, time.perf_counter() - t0)
+    msg = _within_context(
+        _ask(_loop_model(left, state["model"]), messages), state["model"], messages
+    )
+    cost = _turn_usage(msg, time.perf_counter() - t0, state["model"])
     turn = sum(isinstance(m, AIMessage) for m in messages) + 1
     calls = _tool_calls(msg)
     decision = next((c for c in calls if c["name"] == DECISION_TOOL_NAME), None)

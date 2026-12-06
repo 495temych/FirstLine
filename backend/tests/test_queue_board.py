@@ -36,7 +36,7 @@ def board(monkeypatch):
     """A fresh board that works each ticket as soon as it's loaded."""
     fresh = queue_board.Board(submit=lambda work: work())
     monkeypatch.setattr(queue_board, "board", fresh)
-    monkeypatch.setattr(queue_board, "run_triage", lambda text, use_retrieval, **_: FIX)
+    monkeypatch.setattr(queue_board, "triage", lambda text, use_retrieval, **_: FIX)
     return fresh
 
 
@@ -126,7 +126,7 @@ def test_an_escalation_shows_its_team_and_no_tool(board):
         {},
         "b",
     )
-    queue_board.run_triage = lambda text, use_retrieval, **_: ESCALATION
+    queue_board.triage = lambda text, use_retrieval, **_: ESCALATION
     board.work("T")
     decision = board.tickets["T"]["decision"]
     assert decision["queue"] == "SEC-INCIDENT"
@@ -143,7 +143,7 @@ def test_a_failed_ticket_fails_alone(client, monkeypatch):
             raise RuntimeError("model unavailable")
         return FIX
 
-    monkeypatch.setattr(queue_board, "run_triage", flaky)
+    monkeypatch.setattr(queue_board, "triage", flaky)
     view = loaded(client)
     assert view["counts"]["failed"] == 1
     assert view["counts"]["review"] == queue_board.BATCH_SIZE - 1
@@ -162,7 +162,7 @@ def test_approving_a_fix_runs_it(client):
 
 def test_approving_an_escalation_opens_the_ticket(client, monkeypatch):
     monkeypatch.setattr(
-        queue_board, "run_triage", lambda text, use_retrieval, **_: ESCALATION
+        queue_board, "triage", lambda text, use_retrieval, **_: ESCALATION
     )
     ticket = loaded(client)["tickets"][0]
     outcome = review(client, ticket["id"], verdict="approved").json()["review"]
@@ -199,9 +199,7 @@ def test_an_unknown_ticket_is_not_found(client):
 
 def test_a_fix_that_cannot_run_stays_for_review(client, monkeypatch):
     broken = {**FIX, "tool_input": {"wrong": "x"}}
-    monkeypatch.setattr(
-        queue_board, "run_triage", lambda text, use_retrieval, **_: broken
-    )
+    monkeypatch.setattr(queue_board, "triage", lambda text, use_retrieval, **_: broken)
     ticket = loaded(client)["tickets"][0]
     response = review(client, ticket["id"], verdict="approved")
     assert response.status_code == 422
@@ -313,7 +311,7 @@ def test_unfinished_tickets_go_back_to_the_agent_once(monkeypatch):
     stopped = queue_board.Board(submit=lambda work: None)  # the backend stops at once
     stopped.load(queue_board.staff())
     first, second, *_ = stopped.tickets
-    monkeypatch.setattr(queue_board, "run_triage", lambda text, use_retrieval, **_: FIX)
+    monkeypatch.setattr(queue_board, "triage", lambda text, use_retrieval, **_: FIX)
     stopped.work(first)
     stopped.store.started(second)  # it stopped while the agent was on this one
     worked = []
@@ -322,7 +320,7 @@ def test_unfinished_tickets_go_back_to_the_agent_once(monkeypatch):
         worked.append(text)
         return FIX
 
-    monkeypatch.setattr(queue_board, "run_triage", counted)
+    monkeypatch.setattr(queue_board, "triage", counted)
     again = restarted(stopped.store)
     assert len(worked) == queue_board.BATCH_SIZE - 1
     assert again.view()["counts"]["review"] == queue_board.BATCH_SIZE
@@ -339,7 +337,7 @@ def test_the_desk_never_hands_out_a_ticket_twice(client, board):
 
 def test_a_restart_reads_the_board_back_from_postgres(postgres_store, monkeypatch):
     monkeypatch.setattr(
-        queue_board, "run_triage", lambda text, use_retrieval, **_: ESCALATION
+        queue_board, "triage", lambda text, use_retrieval, **_: ESCALATION
     )
     before = queue_board.Board(submit=lambda work: work(), store=postgres_store)
     before.load(queue_board.staff())
@@ -370,8 +368,8 @@ def counted(monkeypatch):
     """Each ticket the agent finished triaging, and each action that ran."""
     seen = {"triaged": [], "ran": []}
 
-    def triage(text, use_retrieval, ticket_id=None, **_):
-        seen["triaged"].append(ticket_id)
+    def triage(text, use_retrieval, ticket, **_):
+        seen["triaged"].append(ticket["id"])
         return ESCALATION if len(seen["triaged"]) % 2 else FIX
 
     dispatch = tools.dispatch
@@ -380,7 +378,7 @@ def counted(monkeypatch):
         seen["ran"].append(tool)
         return dispatch(tool, tool_input)
 
-    monkeypatch.setattr(queue_board, "run_triage", triage)
+    monkeypatch.setattr(queue_board, "triage", triage)
     monkeypatch.setattr(tools, "dispatch", run)
     return seen
 
@@ -452,7 +450,7 @@ def test_the_board_states_the_next_batchs_cost_before_it_starts(client):
 def test_a_batch_over_its_cap_is_refused_before_anything_runs(client, monkeypatch):
     triaged = []
     monkeypatch.setattr(
-        queue_board, "run_triage", lambda text, use_retrieval, **_: triaged.append(1)
+        queue_board, "triage", lambda text, use_retrieval, **_: triaged.append(1)
     )
     monkeypatch.setenv("QUEUE_BATCH_CAP_CHF", "0.0001")
     response = client.post("/api/queue/load")
@@ -467,3 +465,85 @@ def test_a_batch_whose_cost_cannot_be_stated_is_refused(client, monkeypatch):
     response = client.post("/api/queue/load")
     assert response.status_code == 409
     assert "has no price" in response.json()["detail"]
+
+
+def test_the_board_shows_each_step_the_agent_finished(client, monkeypatch):
+    def triage(text, use_retrieval, on_step=None, **_):
+        for node in ("retrieve", "triage", "enforce"):
+            if on_step:
+                on_step(node)
+        return FIX
+
+    monkeypatch.setattr(queue_board, "triage", triage)
+    ticket = loaded(client)["tickets"][0]
+    assert ticket["steps"] == ["retrieve", "triage", "enforce"]
+    assert ticket["decision"]["rule"] is None
+
+
+def test_the_board_keeps_the_loops_calls_as_the_agent_makes_them(client, monkeypatch):
+    step = {
+        "id": "s1",
+        "turn": 1,
+        "tool": "lookup_requester",
+        "input": {"username": "s.keller"},
+        "result": "Finance, Zürich. " * 20,
+        "ok": True,
+        "found": [],
+        "time_sec": 0.4,
+        "input_tokens": 10,
+        "output_tokens": 5,
+        "cost_usd": 0.0001,
+    }
+
+    def triage(text, use_retrieval, on_step=None, on_update=None, **_):
+        if on_update:
+            on_update("retrieve", {"retrieved": []})
+            on_update("investigate", {"steps": [step]})
+        return FIX
+
+    monkeypatch.setattr(queue_board, "triage", triage)
+    calls = loaded(client)["tickets"][0]["calls"]
+    assert [c["tool"] for c in calls] == ["lookup_requester"]
+    assert len(calls[0]["result"]) == queue_board.CALL_TEXT
+    assert "cost_usd" not in calls[0]
+
+
+def test_a_decision_carries_the_record_the_agent_earned_for_its_cause(
+    client, monkeypatch
+):
+    run = {
+        "id": "20261116T000000-dev",
+        "set": "dev",
+        "model": "claude-haiku-4-5-20251001",
+        "tiny": False,
+        "confusion": {},
+        "tickets": [
+            {"cause": "Stale VPN profile", "action_correct": True},
+            {"cause": "Stale VPN profile", "action_correct": True},
+            {"cause": "Stale VPN profile", "action_correct": False},
+            {"cause": "Something else", "action_correct": True},
+        ],
+    }
+    monkeypatch.setattr(queue_board.runner, "load_runs", lambda: [run])
+    queue_board.track_records.cache_clear()
+    try:
+        track = loaded(client)["tickets"][0]["decision"]["track"]
+    finally:
+        queue_board.track_records.cache_clear()
+    # Three decisions are too few to stand on, so a fix doesn't clear the bar yet.
+    assert track == {
+        "right": 2,
+        "n": 3,
+        "source": "20261116T000000-dev",
+        "bar": pytest.approx(9 / 22),
+        "clears": False,
+    }
+
+
+def test_with_no_run_for_the_model_a_decision_has_no_record(monkeypatch):
+    monkeypatch.setattr(queue_board.runner, "load_runs", lambda: [])
+    queue_board.track_records.cache_clear()
+    try:
+        assert queue_board.track_record("Stale VPN profile") is None
+    finally:
+        queue_board.track_records.cache_clear()

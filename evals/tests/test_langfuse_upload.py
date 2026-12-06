@@ -86,7 +86,7 @@ def a_run(set_name, tickets, **extra):
         "date": "2026-11-08",
         "summary": {"path_accuracy": 0.5, "kappa": None, "mistake_cost_chf": 120},
         "tickets": tickets,
-        "yardsticks": {},
+        "confusion": {},
         **extra,
     }
 

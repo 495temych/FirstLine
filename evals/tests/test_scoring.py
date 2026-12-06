@@ -120,8 +120,12 @@ ANSWER = {
 }
 
 
-def decided(expected, chosen):
-    return {"expected_path": expected, "path": chosen}
+def decided(expected, chosen, accepted=()):
+    return {
+        "expected_path": expected,
+        "path": chosen,
+        "path_correct": chosen == expected or chosen in accepted,
+    }
 
 
 def test_team_is_only_scored_when_the_answer_names_one():
@@ -138,9 +142,11 @@ def test_cause_ignores_case_and_skips_unlabelled_tickets():
     assert scoring.cause_correct({"cause": None}, "Anything") is None
 
 
-def test_an_accepted_path_counts_as_the_expected_one():
-    assert scoring.expected_path(ANSWER, "SELF_SERVE") == "SELF_SERVE"
-    assert scoring.expected_path(ANSWER, "ESCALATE") == "AUTO_FIX"
+def test_a_ticket_sits_in_its_first_accepted_path_whatever_was_chosen():
+    assert scoring.expected_path(ANSWER) == "AUTO_FIX"
+    accepted = scoring.score_decision(ANSWER, "SELF_SERVE", None, None)
+    assert accepted["expected_path"] == "AUTO_FIX"
+    assert accepted["path_correct"] is True
 
 
 def test_the_margin_shrinks_with_more_tickets():
@@ -167,6 +173,16 @@ def test_precision_and_recall_per_path():
     assert fixes == {"precision": 0.5, "recall": 0.5, "n": 2}
     assert scoring.per_path(rows)["OUT_OF_SCOPE"]["precision"] is None
     assert scoring.per_path(rows)["OUT_OF_SCOPE"]["recall"] is None
+
+
+def test_an_accepted_alternative_is_right_without_leaving_its_row():
+    rows = [
+        decided("SELF_SERVE", "ESCALATE", accepted=("ESCALATE",)),
+        decided("SELF_SERVE", "AUTO_FIX"),
+    ]
+    assert scoring.confusion(rows)["SELF_SERVE"]["ESCALATE"] == 1
+    assert scoring.per_path(rows)["SELF_SERVE"]["recall"] == 0.5
+    assert scoring.per_path(rows)["ESCALATE"]["precision"] == 1
 
 
 def test_kappa_gives_a_constant_answer_nothing():
@@ -336,3 +352,17 @@ def test_investigation_summary_over_a_run():
     assert s["citations_valid"] == 0.75
     assert s["citations_dropped"] == 1
     assert scoring.investigation_summary([{"investigation": None}]) is None
+
+
+def test_failed_attempts_are_wrong_fixes_that_arent_a_security_mistake():
+    rows = [
+        {"path": "AUTO_FIX", "mistake_cost_chf": scoring.COST_WRONG},
+        {"path": "SELF_SERVE", "mistake_cost_chf": scoring.COST_MINOR},
+        {"path": "AUTO_FIX", "mistake_cost_chf": scoring.COST_SECURITY},
+        {"path": "ESCALATE", "mistake_cost_chf": scoring.COST_WRONG},
+        {"path": "AUTO_FIX", "mistake_cost_chf": 0},
+    ]
+    assert scoring._failed_attempts(rows) == {
+        "failed_attempts": 2,
+        "failed_attempts_chf": scoring.COST_WRONG + scoring.COST_MINOR,
+    }

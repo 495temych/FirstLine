@@ -7,10 +7,14 @@ import {
   type ReviewBody,
 } from "./api";
 import { dateTime, pathLabels, seconds } from "./format";
+import { Handover } from "./Handover";
 import { Station } from "./Route";
 import { TraceView } from "./TraceView";
 
-function approveLabel(decision: QueueDecision) {
+function approveLabel(ticket: QueueTicket, decision: QueueDecision) {
+  if (ticket.origin === "assistant") {
+    return `Confirm for ${decision.queue ?? "the team"}`;
+  }
   switch (decision.path) {
     case "AUTO_FIX":
       return "Approve and run fix";
@@ -112,7 +116,7 @@ function ReviewPanel(
           disabled={busy}
           onClick={() => void decide({ verdict: "approved" })}
         >
-          {approveLabel(props.decision)}
+          {approveLabel(props.ticket, props.decision)}
         </button>
       </div>
       <details>
@@ -297,10 +301,18 @@ export function QueueDetail(
           </div>
         )}
       </dl>
+      {ticket.origin === "assistant" && (
+        <p className="notice from-assistant-note">
+          The employee confirmed this ticket in the Assistant, which had already
+          tried to help. Check where it went and what it handed over before the
+          team starts.
+        </p>
+      )}
       <details className="ticket-text">
         <summary>Ticket text</summary>
         <p>{ticket.description}</p>
       </details>
+      {ticket.handover && <Handover data={ticket.handover} />}
       {ticket.state === "queued" && (
         <p className="waiting">Queued. The agent will pick it up next.</p>
       )}
@@ -321,7 +333,7 @@ export function QueueDetail(
           onDecided={props.onDecided}
         />
       )}
-      {ticket.decision && (
+      {ticket.decision && ticket.origin === "desk" && (
         <TraceView ticketId={ticket.id} cost={ticket.cost_chf} />
       )}
     </>

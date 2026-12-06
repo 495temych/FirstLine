@@ -49,8 +49,8 @@ ARGUMENTS: dict[str, type[BaseModel]] = {
 DESCRIPTIONS = {
     "search_kb": "Search the playbooks and policies again, with your own words.",
     "lookup_requester": (
-        "The requester's directory record: department, office, device, groups, "
-        "lockouts in the last 24 hours and recent tickets."
+        "The requester's directory record: department, office, device, groups "
+        "and recent tickets."
     ),
     "find_similar_incidents": (
         "Closed past tickets most like this one, with their cause and how they were "
@@ -200,6 +200,19 @@ def _failed(short: str, reply: str) -> Outcome:
     return {"ok": False, "result": short, "found": [], "reply": reply}
 
 
+# Fields only code reads. The lockout count is SEC-04's, applied by code after the
+# model decides; shown to the model, a count of 0 talked it out of a security review
+# the ticket's own words called for (docs/DECISIONS.md).
+CODE_ONLY = ("lockouts_24h",)
+
+
+def for_model(result: dict | list) -> dict | list:
+    """A lookup's result as the model reads it, without the fields only code reads."""
+    if isinstance(result, list):
+        return result
+    return {key: value for key, value in result.items() if key not in CODE_ONLY}
+
+
 def run_call(call: dict, ticket_id: str | None, requester_id: str | None) -> Outcome:
     """Run one call. A failure is that step's, never the run's."""
     try:
@@ -218,7 +231,7 @@ def run_call(call: dict, ticket_id: str | None, requester_id: str | None) -> Out
         "ok": True,
         "result": brief(call["name"], result),
         "found": found_ids(call["name"], result),
-        "reply": json.dumps(result, ensure_ascii=False),
+        "reply": json.dumps(for_model(result), ensure_ascii=False),
     }
 
 

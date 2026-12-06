@@ -1,41 +1,35 @@
-"""What FirstLine is worth, in CHF: the one place for `docs/BUSINESS_GOAL.md`'s sums.
+"""What a decision is worth per ticket, in CHF, for the benchmark: the sums of
+`docs/BUSINESS_GOAL.md` that rank models.
 
-    minutes saved = share approved × minutes by hand − minutes to review
+In the Assistant a ticket it closes with no technician saves the whole first pass,
+and a handover saves the checks the agent already ran:
+
+    minutes saved = automated × minutes by hand + escalated × handover minutes
     net saving    = minutes saved × rate per minute − model cost − cost of mistakes
 
-Every decision is reviewed, so a wrong one costs money only when the technician
-misses it. Projected uses the latest development evaluation, with review time and
-the share of mistakes caught assumed. Observed uses the Queue's real reviews, where
-both are measured: the labels say which approved decisions were wrong.
+In the Queue a technician reviews every decision, so a wrong one costs money only
+when the technician misses it:
+
+    minutes saved = share approved × minutes by hand − minutes to review
+
+The ROI Calculator, which a reader fills in with their own desk, is `backend/roi.py`.
 """
 
-from functools import cache
-from typing import Annotated
-
-from fastapi import APIRouter, Query
-
-from backend import queue_board
-from evals import runner, scoring
+from evals import scoring
 
 MINUTES_BY_HAND = 15  # a first pass by hand, assumed: the records have no times
 REVIEW_MINUTES = 2  # reviewing one decision, assumed until reviews are measured
 CATCH_RATE = 0.9  # wrong decisions a technician catches in review, assumed
+# When the Assistant can't close a ticket, the ticket arrives with the checks it
+# already ran: account state, device, recent incidents. A technician skips those.
+HANDOVER_MINUTES = 5  # assumed
+# In the Assistant a fix or self-serve step that doesn't work falls back to the same
+# ticket, so it costs the requester's time, about 10 minutes, not a technician's 2
+# hours. Assumed. A security mistake keeps its full price.
+FAILED_ATTEMPT_CHF = 10
+BY_HAND_TOP = 30  # the longest first pass by hand the Queue's chart draws
 CHF_PER_HOUR = 60
 TICKETS_PER_YEAR = 1500  # 745 tickets in six months, in the dataset
-EVAL_SET = "dev"  # the main exam: every path, and the set the Queue draws from
-
-ASSUMPTIONS = {
-    "minutes_by_hand": MINUTES_BY_HAND,
-    "review_minutes": REVIEW_MINUTES,
-    "chf_per_hour": CHF_PER_HOUR,
-    "catch_rate": CATCH_RATE,
-    "tickets_per_year": TICKETS_PER_YEAR,
-    "mistakes": {
-        "security": scoring.COST_SECURITY,
-        "wrong": scoring.COST_WRONG,
-        "minor": scoring.COST_MINOR,
-    },
-}
 
 
 def net(
@@ -103,19 +97,12 @@ def _layer(counted: dict, rates: dict) -> dict:
         - counted["model_chf"]
         - counted["bill_chf"],
         "net_all_caught": saved["time_chf"] - counted["model_chf"],
+        # And a straight line in the minutes by hand: its ends draw the Queue's chart.
+        "net_by_hand_ends": [
+            net(share, review, costs, by_hand, rates["chf_per_hour"])["net_chf"]
+            for by_hand in (0.0, BY_HAND_TOP)
+        ],
     }
-
-
-def projected(catch_rate: float = CATCH_RATE, **rates) -> dict | None:
-    """From the default model's latest full development evaluation. A decision right
-    in full counts as approved unchanged, and a wrong one costs its price unless a
-    technician catches it, at the assumed rate. Other models' runs are the benchmark's.
-    """
-    run = next((r for r in runner.default_runs() if r["set"] == EVAL_SET), None)
-    if run is None:
-        return None
-    layer = from_summary(run["summary"], catch_rate, **rates)
-    return {**layer, "source": run["id"], "model": run["model"]}
 
 
 def from_summary(
@@ -123,14 +110,15 @@ def from_summary(
     catch_rate: float = CATCH_RATE,
     minutes_by_hand: float = MINUTES_BY_HAND,
     chf_per_hour: float = CHF_PER_HOUR,
+    review: float = REVIEW_MINUTES,
 ) -> dict:
-    """Net saving per ticket from an evaluation's summary, or a yardstick's, which
-    has no model cost.
+    """Net saving per ticket from an evaluation's summary. `review` is the minutes
+    a review takes.
     """
     counted = {
         "share": s["action_accuracy"],
         "n": s["n"],
-        "review_minutes": REVIEW_MINUTES,
+        "review_minutes": review,
         "model_chf": s.get("cost_per_ticket_chf") or 0.0,
         "bill_chf": s["mistake_cost_chf"] / s["n"],
         "catch_rate": catch_rate,
@@ -139,65 +127,79 @@ def from_summary(
     return _layer(counted, rates)
 
 
-@cache
-def _answers() -> dict[str, dict]:
-    return {t["id"]: a for t, a in runner.load_imported(queue_board.SOURCE_SPLIT)}
-
-
-def _price(ticket: dict) -> int:
-    """What a reviewed decision would cost if it ran, by the labels. 0 when right."""
-    answer = _answers().get(ticket["id"])
-    decision = ticket["decision"]
-    if answer is None or decision is None:
-        return 0
-    return scoring.mistake_cost(
-        answer, decision["path"], decision["tool"], decision["queue"]
-    )
-
-
-def observed(
-    tickets: list[dict],
-    minutes_by_hand: float = MINUTES_BY_HAND,
+def automation(
+    rate: float,
+    escalated: float,
+    costs: tuple[float, float],
+    minutes: tuple[float, float],
     chf_per_hour: float = CHF_PER_HOUR,
-) -> dict | None:
-    """From the Queue's reviews: what technicians approved, how long they took, and
-    how many wrong decisions they caught. Only the approved ones are priced.
-    """
-    reviewed = [t for t in tickets if t["review"]]
-    if not reviewed:
-        return None
-    n = len(reviewed)
-    wrong = [(t, cost) for t in reviewed if (cost := _price(t))]
-    slipped = [cost for t, cost in wrong if t["review"]["verdict"] == "approved"]
-    approved = sum(t["review"]["verdict"] == "approved" for t in reviewed)
-    counted = {
-        "share": approved / n,
-        "n": n,
-        "review_minutes": sum(t["review"]["seconds"] for t in reviewed) / n / 60,
-        "model_chf": sum(t["cost_chf"] or 0 for t in reviewed) / n,
-        "bill_chf": sum(cost for _, cost in wrong) / n,
-        "catch_rate": 1 - len(slipped) / len(wrong) if wrong else 1.0,
-    }
-    rates = {"minutes_by_hand": minutes_by_hand, "chf_per_hour": chf_per_hour}
-    return {**_layer(counted, rates), "wrong": len(wrong), "slipped": len(slipped)}
-
-
-router = APIRouter()
-
-
-@router.get("/api/business", operation_id="read_business_case")
-def read_business_case(
-    minutes_by_hand: Annotated[float, Query(gt=0, le=120)] = MINUTES_BY_HAND,
-    chf_per_hour: Annotated[float, Query(gt=0, le=500)] = CHF_PER_HOUR,
-    catch_rate: Annotated[float, Query(ge=0, le=1)] = CATCH_RATE,
 ) -> dict:
-    """Is it worth it? Net saving per ticket, projected and observed, for any
-    minutes by hand, hourly rate and share of mistakes caught.
-    """
-    rates = {"minutes_by_hand": minutes_by_hand, "chf_per_hour": chf_per_hour}
+    """Net saving per ticket in the Assistant, from the share closed with no
+    technician. `costs` is the model cost and the mistakes' cost per ticket, and
+    `minutes` the first pass by hand and what a handover saves."""
+    model_chf, bill_chf = costs
+    by_hand, handover = minutes
+    minutes_saved = rate * by_hand + escalated * handover
+    time_chf = minutes_saved * chf_per_hour / 60
     return {
-        "assumptions": ASSUMPTIONS,
-        "rates": {**rates, "catch_rate": catch_rate},
-        "projected": projected(catch_rate, **rates),
-        "observed": observed(queue_board.board.view()["tickets"], **rates),
+        "minutes_saved": minutes_saved,
+        "time_chf": time_chf,
+        "net_chf": time_chf - model_chf - bill_chf,
+    }
+
+
+def automation_needed(
+    escalated: float,
+    costs: tuple[float, float],
+    minutes: tuple[float, float],
+    chf_per_hour: float = CHF_PER_HOUR,
+) -> float:
+    """The share closed with no technician at which the Assistant breaks even."""
+    by_hand, handover = minutes
+    owed = sum(costs) * 60 / chf_per_hour - escalated * handover
+    return max(owed / by_hand, 0.0)
+
+
+def from_automation(
+    s: dict,
+    rate: float | None = None,
+    minutes: tuple[float, float] = (MINUTES_BY_HAND, HANDOVER_MINUTES),
+    chf_per_hour: float = CHF_PER_HOUR,
+) -> dict:
+    """Net saving per ticket from an Assistant run's summary, at its measured
+    automation rate or the one given."""
+    n = s["n"]
+    measured = s.get("automated_right", 0.0)
+    share = measured if rate is None else rate
+    # An escalated ticket reaches a technician, who catches most mistakes on it, as
+    # in the Queue. One closed with no technician has nobody to catch its mistake.
+    unseen = s.get("mistakes_unseen_chf", s["mistake_cost_chf"])
+    seen = s["mistake_cost_chf"] - unseen
+    failed = s.get("failed_attempts", 0)
+    unseen += failed * FAILED_ATTEMPT_CHF - s.get("failed_attempts_chf", 0)
+    bill = (unseen + (1 - CATCH_RATE) * seen) / n
+    costs = (s.get("cost_per_ticket_chf") or 0.0, bill)
+    escalated = s.get("escalated", 0.0)
+    spread = scoring.margin(share, n)
+
+    def at(x: float) -> float:
+        return automation(x, escalated, costs, minutes, chf_per_hour)["net_chf"]
+
+    saved = automation(share, escalated, costs, minutes, chf_per_hour)
+    return {
+        **saved,
+        "n": n,
+        "automation_rate": share,
+        "measured": measured,
+        "margin": spread,
+        "escalated": escalated,
+        "model_chf": costs[0],
+        "mistakes_chf": costs[1],
+        "net_low": at(max(share - spread, 0.0)),
+        "net_high": at(min(share + spread, 1.0)),
+        # Net saving is a straight line in the rate, so its two ends draw it.
+        "net_none": at(0.0),
+        "net_all": at(1.0),
+        "needed": automation_needed(escalated, costs, minutes, chf_per_hour),
+        "per_year_chf": saved["net_chf"] * TICKETS_PER_YEAR,
     }

@@ -87,6 +87,9 @@ function Card(
           </span>
           <code>{ticket.id}</code>
         </span>
+        {ticket.origin === "assistant" && (
+          <span className="chip from-assistant">From the Assistant</span>
+        )}
         <strong className="card-title">{ticket.title}</strong>
         {decision && (
           <span className="card-decision">

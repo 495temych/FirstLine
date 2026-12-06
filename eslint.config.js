@@ -11,7 +11,17 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  { ignores: ["**/dist", "**/coverage"] },
+  // BoardUI's source, vendored as it ships: see docs/DECISIONS.md.
+  {
+    ignores: [
+      "**/dist",
+      "**/coverage",
+      "dashboard/src/components",
+      "dashboard/src/hooks",
+      "dashboard/src/styles",
+      "dashboard/src/utils",
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

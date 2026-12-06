@@ -60,8 +60,8 @@ def test_the_page_shows_the_newest_score_with_tickets_and_their_titles(client):
 
 def test_the_page_states_the_rule_and_the_floor(client):
     body = client.get("/api/retrieval").json()
-    assert body["rule"]["sure"] == retrieval.PLAYBOOK_SURE
-    assert body["rule"]["margin"] == retrieval.PLAYBOOK_MARGIN
+    assert body["rule"]["sure"] == retrieval.bar().sure
+    assert body["rule"]["margin"] == retrieval.bar().margin
     assert body["floors"] == {"hit_rate": retrieval_score.HIT_RATE_FLOOR}
     assert set(body["questions"]) == {
         "hit_rate",
@@ -82,7 +82,7 @@ def test_the_decision_with_and_without_search_comes_from_saved_runs(client):
         "set": "dev",
         "model": config.model_name(),
         "summary": summary,
-        "yardsticks": {},
+        "confusion": {},
     }
     runner.save_run({**base, "id": "a-dev"})
     body = client.get("/api/retrieval").json()["decision"]

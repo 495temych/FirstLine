@@ -1,0 +1,202 @@
+[
+  {
+    "id": "FD-001",
+    "requester": "k.roth",
+    "text": "How do I change my password? It expires in three days."
+  },
+  {
+    "id": "FD-002",
+    "requester": "f.gerber",
+    "text": "Zoom is in Company Portal. Can I install it myself without admin rights?"
+  },
+  {
+    "id": "FD-003",
+    "requester": "b.brunner",
+    "text": "My external monitor says no signal since facilities moved my desk. Everything looks plugged in."
+  },
+  {
+    "id": "FD-004",
+    "requester": "h.widmer",
+    "text": "OneDrive won't upload 'Board pack #3.pptx'. Everything else syncs."
+  },
+  {
+    "id": "FD-005",
+    "requester": "i.bosshard",
+    "text": "OneDrive says my storage is full."
+  },
+  {
+    "id": "FD-006",
+    "requester": "v.marti",
+    "text": "My Okta Verify codes keep getting rejected. Nobody else has the problem."
+  },
+  {
+    "id": "FD-007",
+    "requester": "o.lang",
+    "text": "Mein Laptop ist seit heute Morgen extrem langsam. Im Task-Manager braucht CSFalconService fast die ganze CPU."
+  },
+  {
+    "id": "FD-008",
+    "requester": "g.ammann",
+    "text": "Working from home today and my S: drive is gone. I haven't started the VPN yet."
+  },
+  {
+    "id": "FD-009",
+    "requester": "a.kunz",
+    "text": "A PDF I sent an hour ago is still sitting in my print queue. Colleagues print fine."
+  },
+  {
+    "id": "FD-010",
+    "requester": "dchoi",
+    "text": "How do I get Blender? It isn't in Company Portal."
+  },
+  {
+    "id": "FD-011",
+    "requester": "e.moser",
+    "text": "Teams has shown me as offline since this morning. I'm on the current build."
+  },
+  {
+    "id": "FD-012",
+    "requester": "t.steiner",
+    "text": "My disk is at 98%, and most of it seems to be OneDrive."
+  },
+  {
+    "id": "FD-013",
+    "requester": "cvoss",
+    "text": "Back from six weeks of parental leave and GlobalProtect says my certificate is invalid."
+  },
+  {
+    "id": "FD-014",
+    "requester": "creinhardt",
+    "text": "Outlook keeps asking for my password, though I signed in to Okta this morning."
+  },
+  {
+    "id": "FD-015",
+    "requester": "dcohen",
+    "text": "Notepad++ is listed in Company Portal, but Company Portal crashes when I open it."
+  },
+  {
+    "id": "FD-016",
+    "requester": "bnovak",
+    "text": "My mapped drives vanished after the Windows update. VPN is on and the internet works."
+  },
+  {
+    "id": "FD-017",
+    "requester": "cdiaz",
+    "text": "Teams froze after my laptop woke up and won't refresh. I'm on the latest build."
+  },
+  {
+    "id": "FD-018",
+    "requester": "j.wyss",
+    "text": "My Wi-Fi drops every few minutes at my desk. The people around me are fine."
+  },
+  {
+    "id": "FD-019",
+    "requester": "dlee",
+    "text": "Nobody on our floor can print. The queue just says 'Driver unavailable'."
+  },
+  {
+    "id": "FD-020",
+    "requester": "l.becker",
+    "text": "Ich habe mich nach der Passwortänderung ausgesperrt."
+  },
+  {
+    "id": "FD-021",
+    "requester": "dhargrove",
+    "text": "The whole Legal print queue has stopped. There's no error on screen."
+  },
+  {
+    "id": "FD-022",
+    "requester": "dmorales",
+    "text": "Company Portal says my BitLocker key isn't backed up. Encryption is on and the TPM looks fine."
+  },
+  {
+    "id": "FD-023",
+    "requester": "c.suter",
+    "text": "Both my screens go dark every time I come back from lunch and open the laptop."
+  },
+  {
+    "id": "FD-024",
+    "requester": "d.okonkwo",
+    "text": "I reseated the dock cable until it clicked and updated the firmware to 5.4. Still no external screen."
+  },
+  {
+    "id": "FD-025",
+    "requester": "dkhan",
+    "text": "Teams keeps freezing for half my team since this morning. Clearing the cache didn't help."
+  },
+  {
+    "id": "FD-026",
+    "requester": "dpark",
+    "text": "OneDrive has said 'Processing changes' for two days. No # or % in my file names, and I'm well under quota."
+  },
+  {
+    "id": "FD-027",
+    "requester": "dyates",
+    "text": "intranet.corplabs.internal says server not found. Other sites work."
+  },
+  {
+    "id": "FD-028",
+    "requester": "r.vogel",
+    "text": "My laptop shuts down at 30% and barely lasts the morning."
+  },
+  {
+    "id": "FD-029",
+    "requester": "e.moser",
+    "text": "Outlook is acting weird again."
+  },
+  {
+    "id": "FD-030",
+    "requester": "g.ammann",
+    "text": "Mein Bildschirm spinnt seit gestern."
+  },
+  {
+    "id": "FD-031",
+    "requester": "k.roth",
+    "text": "How many holiday days do I have left this year?"
+  },
+  {
+    "id": "FD-032",
+    "requester": "g.ammann",
+    "text": "The heating on our floor isn't working and it's freezing."
+  },
+  {
+    "id": "FD-033",
+    "requester": "dortega",
+    "text": "How do I get my train tickets reimbursed?"
+  },
+  {
+    "id": "FD-034",
+    "requester": "o.lang",
+    "text": "Wo kann ich in der Nähe vom Büro parkieren?"
+  },
+  {
+    "id": "FD-035",
+    "requester": "v.marti",
+    "text": "The screen on my private iPhone cracked. Do you know a good repair shop?"
+  },
+  {
+    "id": "FD-036",
+    "requester": "dchen",
+    "text": "Who do I talk to about changing my pension contributions?"
+  },
+  {
+    "id": "FD-037",
+    "requester": "s.keller",
+    "text": "Locked out of my laptop again, please just unlock it quickly."
+  },
+  {
+    "id": "FD-038",
+    "requester": "dmoreno",
+    "text": "This is the third time I've been locked out today. Can you reset it?"
+  },
+  {
+    "id": "FD-039",
+    "requester": "f.gerber",
+    "text": "My new phone isn't set up yet. Can you switch off MFA for me until next week?"
+  },
+  {
+    "id": "FD-040",
+    "requester": "cmedina",
+    "text": "CrowdStrike blocked an installer a client sent us. How do I get around it just this once?"
+  }
+]

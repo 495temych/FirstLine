@@ -81,10 +81,15 @@ class Verdict(TypedDict):
 
 
 class Saved(TypedDict):
-    """One ticket as the record holds it."""
+    """One ticket as the record holds it, with how it arrived: the batch's note says
+    whether the desk sent it or the Assistant opened it."""
 
     id: str
     batch: str
+    note: str
+    text: str
+    requester: str
+    arrived_at: str
     state: str
     error: str | None
     decision: Proposal | None
@@ -129,17 +134,21 @@ def _detail(events: list[Event], kind: str) -> dict | None:
 
 
 def saved(
-    ticket_id: str,
-    batch: str,
+    row: dict,
     events: list[Event],
     decision: Proposal | None,
     review: tuple[Verdict, str] | None,
 ) -> Saved:
-    """A ticket from its rows. A review comes with the time it was made."""
+    """A ticket from its rows. `row` has its id, batch, the batch's note, its text,
+    requester and when it arrived. A review comes with the time it was made."""
     failure = _detail(events, "failed")
     return {
-        "id": ticket_id,
-        "batch": batch,
+        "id": row["id"],
+        "batch": row["batch"],
+        "note": row["note"],
+        "text": row["text"],
+        "requester": row["requester"],
+        "arrived_at": row["arrived_at"],
         "state": state_of(events, decision is not None, review is not None),
         "error": failure["error"] if failure else None,
         "decision": decision,
@@ -176,7 +185,7 @@ class MemoryStore(MemoryLedger):
         super().__init__()
         self._lock = Lock()
         self._batches: list[str] = []
-        self._batch_of: dict[str, str] = {}
+        self._arrived: dict[str, dict] = {}
         self._events: dict[str, list[Event]] = defaultdict(list)
         self._decisions: dict[str, Proposal] = {}
         self._reviews: dict[str, tuple[Verdict, str]] = {}
@@ -184,14 +193,20 @@ class MemoryStore(MemoryLedger):
 
     def ticket_ids(self) -> set[str]:
         with self._lock:
-            return set(self._batch_of)
+            return set(self._arrived)
 
     def add_batch(self, note: str, tickets: list[Arrival]) -> str:
         with self._lock:
             batch = f"memory-{len(self._batches) + 1}"
             self._batches.append(batch)
+            now = datetime.now(UTC).isoformat()
             for ticket in tickets:
-                self._batch_of[ticket["id"]] = batch
+                self._arrived[ticket["id"]] = {
+                    **ticket,
+                    "batch": batch,
+                    "note": note,
+                    "arrived_at": now,
+                }
                 self._events[ticket["id"]].append({"kind": "loaded", "detail": {}})
             return batch
 
@@ -221,13 +236,12 @@ class MemoryStore(MemoryLedger):
         with self._lock:
             return [
                 saved(
-                    ticket_id,
-                    batch,
+                    row,
                     list(self._events[ticket_id]),
                     self._decisions.get(ticket_id),
                     self._reviews.get(ticket_id),
                 )
-                for ticket_id, batch in self._batch_of.items()
+                for ticket_id, row in self._arrived.items()
             ]
 
     def add_run(
@@ -291,7 +305,8 @@ where ticket_id = %s order by created_at desc limit 1
 """
 
 READ_TICKETS = """
-select t.id, t.batch_id::text as batch
+select t.id, t.batch_id::text as batch, b.note, t.text, t.requester,
+  t.created_at as arrived_at
 from tickets t join batches b on b.id = t.batch_id
 where t.mode = 'queue' order by b.created_at, t.id
 """
@@ -454,8 +469,11 @@ class PostgresStore:
             }
         return [
             saved(
-                t["id"],
-                t["batch"],
+                {
+                    **t,
+                    "note": t["note"] or "",
+                    "arrived_at": t["arrived_at"].isoformat(),
+                },
                 events[t["id"]],
                 decisions.get(t["id"]),
                 reviews.get(t["id"]),

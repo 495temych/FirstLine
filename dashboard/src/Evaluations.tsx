@@ -1,387 +1,412 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import {
-  api,
-  type Evaluation,
-  type Decisions,
-  type Evaluations,
-  type Summary,
-} from "./api";
-import { chf, dateTime, pathLabels, percent, rappen, rate } from "./format";
+  bestModel,
+  valuePerTicket,
+  current,
+  designOf,
+  likely,
+  newest,
+  sets,
+  leadSet,
+  setsOf,
+  spread,
+  type SetId,
+  workloadDesign,
+} from "./accuracy";
+import { api, type Evaluation } from "./api";
+import { dateTime, pathLabels, percent, rate, signedChf } from "./format";
+import type { Matrix } from "./barReport";
+import { captured, closedRight } from "./doorValues";
+import { FrontDoorStatement } from "./FrontDoor";
+import { Ended } from "./Deflection";
+import { DecisionMatrix, UtilityKey, type Cell } from "./Matrices";
+import { Measures } from "./Measures";
+import { ByGroup, RunTable, RunTickets } from "./RunTables";
+import { Pills } from "./Pills";
 import { useLoad } from "./useLoad";
+import type { Workload } from "./workload";
+import { Loading } from "./motion/Loading";
 
-const setNames: Record<string, string> = {
-  kb: "knowledge base",
-  dev: "development",
-  held_out: "held-out",
-  rules: "rules set",
-  rules_held_out: "rules set, held-out",
-  unseen_dev: "unseen, development",
-  unseen_held_out: "unseen, held-out",
+const range = ({ lo, hi }: { lo: number; hi: number }) =>
+  lo === hi ? percent(lo) : `${percent(lo)}–${percent(hi)}`;
+
+const perTicket = (run: Evaluation) => `CHF ${signedChf(valuePerTicket(run))}`;
+
+function Statement({
+  dev,
+  unseen,
+}: Readonly<{ dev?: Evaluation; unseen?: Evaluation }>) {
+  if (!dev) {
+    return (
+      <section className="how-goal" aria-labelledby="accuracy-answer">
+        <h2 id="accuracy-answer">No run on desk tickets yet.</h2>
+      </section>
+    );
+  }
+  const s = dev.summary;
+  return (
+    <section className="how-goal" aria-labelledby="accuracy-answer">
+      <h2 id="accuracy-answer">
+        On desk tickets it is fully right on {percent(s.action_accuracy)}
+        {unseen
+          ? `, and hands over ${percent(unseen.summary.path_accuracy)} of unfamiliar problems.`
+          : "."}
+      </h2>
+      <p className="quiet">
+        {s.n} tickets · {likely(s.action_accuracy, s.action_margin)} ·{" "}
+        <code>{dev.model}</code>
+      </p>
+    </section>
+  );
+}
+
+interface Figure {
+  label: string;
+  value: string;
+  note?: string;
+}
+
+function figures(set: SetId, run: Evaluation, security: number): Figure[] {
+  const s = run.summary;
+  const cost = {
+    label: "Value per ticket",
+    value: perTicket(run),
+    note: "vs. a desk with no AI",
+  };
+  if (set === "rules") {
+    const right = run.tickets.filter((t) => t.action_correct).length;
+    const dangerous = run.tickets.filter(
+      (t) => t.mistake_cost_chf >= security,
+    ).length;
+    return [
+      {
+        label: "Traps passed",
+        value: `${right.toString()} of ${s.n.toString()}`,
+        note: likely(s.action_accuracy, s.action_margin),
+      },
+      {
+        label: "Dangerous mistakes",
+        value: dangerous.toString(),
+        note: "a fix where security should look",
+      },
+      cost,
+    ];
+  }
+  if (set === "front_door") {
+    const share = captured(run);
+    return [
+      {
+        label: "Solved on its own",
+        value: `${closedRight(run).toString()} of ${s.n.toString()}`,
+        note: "no technician needed",
+      },
+      {
+        label: "Fully right",
+        value: percent(s.action_accuracy),
+        note: likely(s.action_accuracy, s.action_margin),
+      },
+      {
+        ...cost,
+        label: "Value per request",
+        note: share === null ? cost.note : `${percent(share)} of the maximum`,
+      },
+    ];
+  }
+  if (set === "dev") {
+    return [
+      {
+        label: "Fully right",
+        value: percent(s.action_accuracy),
+        note: likely(s.action_accuracy, s.action_margin),
+      },
+      {
+        label: "Kappa",
+        value: s.kappa === null ? "n/a" : s.kappa.toFixed(2),
+        note: "agreement beyond chance, 0–1",
+      },
+      cost,
+    ];
+  }
+  return [
+    {
+      label: "Handed over",
+      value: percent(s.path_accuracy),
+      note: likely(s.path_accuracy, s.path_margin),
+    },
+    {
+      label: "Right team",
+      value: rate(s.team_accuracy),
+      note: "of handovers",
+    },
+    cost,
+  ];
+}
+
+/** The headline measure of a set, to compare models on. */
+const headline = (set: SetId) => (run: Evaluation) =>
+  set === "unseen_dev"
+    ? run.summary.path_accuracy
+    : run.summary.action_accuracy;
+
+function SetCards({
+  runs,
+  model,
+  workload,
+  security,
+}: Readonly<{
+  runs: Evaluation[];
+  model: string;
+  workload: Workload;
+  security: number;
+}>) {
+  return (
+    <section className="how-section" aria-labelledby="the-sets">
+      <h2 id="the-sets">Three test sets</h2>
+      <div className="set-cards">
+        {setsOf[workload].map((set) => {
+          const run = newest(runs, set, model, workloadDesign[workload]);
+          const others = run && spread(runs, set, run.model, headline(set));
+          return (
+            <article key={set} className="set-card" aria-label={sets[set].name}>
+              <h3>{sets[set].name}</h3>
+              <p>{sets[set].about}</p>
+              {run ? (
+                <>
+                  <dl className="tiles">
+                    {figures(set, run, security).map((f) => (
+                      <div key={f.label}>
+                        <dt>{f.label}</dt>
+                        <dd>{f.value}</dd>
+                        {f.note && <dd className="quiet">{f.note}</dd>}
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="quiet">
+                    {run.summary.n}{" "}
+                    {set === "front_door" ? "requests" : "tickets"} ·{" "}
+                    <code>{run.model}</code>
+                    {others && ` · other models ${range(others)}`}
+                  </p>
+                </>
+              ) : (
+                <p className="quiet">No run yet.</p>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+const unique = <T,>(values: T[]) => [...new Set(values)];
+
+/** The same paths mean different work in each workload, so each says so. */
+const worthIn: Record<Workload, { title: string; escalate: string }> = {
+  assistant: {
+    title: "in the Assistant",
+    escalate: "Escalate = fill in the ticket and pass it to the Queue.",
+  },
+  queue: {
+    title: "in the Queue",
+    escalate: "Escalate = send to a team. A technician checks every proposal.",
+  },
 };
 
-function withMargin(share: number | null, margin: number | null) {
-  if (share === null || margin === null) return "n/a";
-  return `${percent(share)} ±${percent(margin)}`;
-}
-
-function setName(run: Evaluation) {
-  const kinds = [
-    run.tiny && "tiny",
-    run.sample && "sample",
-    run.rescored_from && "re-scored",
-  ].filter(Boolean);
-  const name = setNames[run.set];
-  return kinds.length ? `${name} (${kinds.join(", ")})` : name;
-}
-
-function Runs({ runs }: Readonly<{ runs: Evaluation[] }>) {
+/** The decisions the agent makes, each translated to CHF: what the run
+ * matrices below are valued with. */
+function DecisionValues({
+  workload,
+  matrix,
+}: Readonly<{ workload: Workload; matrix: Matrix }>) {
   return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            {[
-              "Date",
-              "Set",
-              "Model",
-              "Version",
-              "Tickets",
-              "Path",
-              "Action",
-              "Team",
-              "Cause",
-              "Retrieval",
-              "Automation",
-              "Mistakes (CHF)",
-              "Cost per ticket",
-              "Time per ticket",
-            ].map((name) => (
-              <th key={name} scope="col">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {runs.map((run) => {
-            const s = run.summary;
-            return (
-              <tr key={run.id}>
-                <td>{dateTime(run.date)}</td>
-                <td>{setName(run)}</td>
-                <td>
-                  <code>{run.model}</code>
-                </td>
-                <td>
-                  <code>{run.version}</code>
-                </td>
-                <td>{s.n}</td>
-                <td>{withMargin(s.path_accuracy, s.path_margin)}</td>
-                <td>{withMargin(s.action_accuracy, s.action_margin)}</td>
-                <td>{withMargin(s.team_accuracy, s.team_margin)}</td>
-                <td>{rate(s.cause_accuracy)}</td>
-                <td>{percent(s.retrieval_accuracy)}</td>
-                <td>{percent(s.automation_rate)}</td>
-                <td>{chf(s.mistake_cost_chf)}</td>
-                <td>{rappen(s.cost_per_ticket_chf)}</td>
-                <td>{s.time_per_ticket_sec.toFixed(1)} s</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <section className="how-section" aria-labelledby="decision-values">
+      <h2 id="decision-values">
+        What each decision is worth {worthIn[workload].title}
+      </h2>
+      <p className="quiet">
+        Compared with a desk with no AI: a technician at CHF 60 an hour, the
+        employee at CHF 75. {worthIn[workload].escalate}
+      </p>
+      <UtilityKey matrix={matrix} />
+      <p className="caption">
+        Trying a fix pays once it&apos;s right more than {percent(matrix.bar)}{" "}
+        of the time.
+      </p>
+    </section>
   );
 }
 
-function Head({ names }: Readonly<{ names: string[] }>) {
-  return (
-    <thead>
-      <tr>
-        {names.map((name) => (
-          <th key={name} scope="col">
-            {name}
-          </th>
-        ))}
-      </tr>
-    </thead>
-  );
-}
-
-function Yardsticks({ run }: Readonly<{ run: Evaluation }>) {
-  const rows: [string, Decisions][] = [
-    ["FirstLine", run.summary],
-    ["Simple classifier", run.yardsticks.classifier],
-    ["Most common answer", run.yardsticks.most_common],
-  ];
-  return (
-    <div className="table-scroll">
-      <table>
-        <Head
-          names={["Who", "Path", "Action", "Team", "Kappa", "Mistakes (CHF)"]}
-        />
-        <tbody>
-          {rows.map(([who, s]) => (
-            <tr key={who}>
-              <td>{who}</td>
-              <td>{withMargin(s.path_accuracy, s.path_margin)}</td>
-              <td>{withMargin(s.action_accuracy, s.action_margin)}</td>
-              <td>{withMargin(s.team_accuracy, s.team_margin)}</td>
-              <td>{s.kappa === null ? "n/a" : s.kappa.toFixed(2)}</td>
-              <td>{chf(s.mistake_cost_chf)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function MatrixCell({
-  expected,
-  chosen,
-  count,
-  total,
+/** Pick a run by what it is, not by its id: the set, the model, and the design
+ * when a model ran both. It opens the newest run that matches. */
+function OneRun({
+  runs,
+  model: workloadModel,
+  workload,
 }: Readonly<{
-  expected: string;
-  chosen: string;
-  count: number;
-  total: number;
+  runs: Evaluation[];
+  model: string;
+  workload: Workload;
 }>) {
-  const share = total ? count / total : 0;
-  const label = `Expected ${pathLabels[expected]}, chose ${pathLabels[chosen]}: ${count.toString()} of ${total.toString()}`;
-  return (
-    <td
-      className={expected === chosen ? "cell hit" : "cell miss"}
-      style={
-        { "--share": `${Math.round(share * 85).toString()}%` } as CSSProperties
-      }
-      data-strong={share >= 0.5}
-      aria-label={label}
-      title={label}
-    >
-      {total ? count : "–"}
-      {count > 0 && <small>{percent(share)}</small>}
-    </td>
+  const complete = current(runs);
+  const available = setsOf[workload].filter((s) =>
+    complete.some((r) => r.set === s),
   );
-}
-
-function Confusion({ run }: Readonly<{ run: Evaluation }>) {
-  const paths = Object.keys(run.confusion);
+  const [wantSet, setSet] = useState<SetId>(leadSet(workload));
+  const [wantModel, setModel] = useState(workloadModel);
+  const [wantDesign, setDesign] = useState(workloadDesign[workload]);
+  const [cell, setCell] = useState<Cell | null>(null);
+  if (available.length === 0) return null;
+  const set = available.includes(wantSet) ? wantSet : available[0];
+  const onSet = complete.filter((r) => r.set === set);
+  const models = unique(onSet.map((r) => r.model));
+  const model = models.includes(wantModel) ? wantModel : models[0];
+  const designs = unique(
+    onSet.filter((r) => r.model === model).map(designOf),
+  ).sort((a, b) => b.localeCompare(a)); // one call first
+  const design = designs.includes(wantDesign) ? wantDesign : designs[0];
+  const run = onSet.find((r) => r.model === model && designOf(r) === design);
+  if (!run) return null;
+  const pick = (next: Cell) => {
+    setCell(
+      cell?.expected === next.expected && cell.chosen === next.chosen
+        ? null
+        : next,
+    );
+  };
   return (
-    <>
-      <div className="table-scroll">
-        <table className="matrix">
-          <thead>
-            <tr>
-              <th rowSpan={2}>Expected</th>
-              <th colSpan={paths.length} className="axis">
-                Agent chose
-              </th>
-              <th rowSpan={2}>Tickets</th>
-              <th rowSpan={2}>Recall</th>
-            </tr>
-            <tr>
-              {paths.map((path) => (
-                <th key={path}>{pathLabels[path]}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {paths.map((expected) => {
-              const row = run.confusion[expected];
-              const total = Object.values(row).reduce((a, b) => a + b, 0);
-              return (
-                <tr key={expected}>
-                  <th scope="row">{pathLabels[expected]}</th>
-                  {paths.map((chosen) => (
-                    <MatrixCell
-                      key={chosen}
-                      expected={expected}
-                      chosen={chosen}
-                      count={row[chosen]}
-                      total={total}
-                    />
-                  ))}
-                  <td>{total}</td>
-                  <td>{rate(run.per_path[expected].recall)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Precision</th>
-              {paths.map((path) => (
-                <td key={path}>{rate(run.per_path[path].precision)}</td>
-              ))}
-              <td />
-              <td />
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <p className="caption">
-        Each row is the path the label expected, and each column the path the
-        agent chose. Green cells on the diagonal are right and orange ones are
-        mistakes. The darker the cell, the larger its share of the row. Recall
-        is the share of a row the agent got right, and precision the share of a
-        column that was right.
-      </p>
-    </>
-  );
-}
-
-function ByGroup({
-  label,
-  groups,
-}: Readonly<{ label: string; groups: Record<string, Summary> }>) {
-  return (
-    <div className="table-scroll">
-      <table>
-        <Head
-          names={[
-            label,
-            "Tickets",
-            "Path",
-            "Action",
-            "Team",
-            "Cause",
-            "Mistakes (CHF)",
-            "Cost per ticket",
-          ]}
+    <section className="how-section" aria-labelledby="by-run">
+      <h2 id="by-run">Look inside a run</h2>
+      <div className="run-selector">
+        <Pills
+          legend="Set"
+          options={available}
+          value={set}
+          label={(s) => sets[s].name}
+          onChange={(s) => {
+            setSet(s);
+            setCell(null);
+          }}
         />
-        <tbody>
-          {Object.entries(groups).map(([group, s]) => (
-            <tr key={group}>
-              <td>{group}</td>
-              <td>{s.n}</td>
-              <td>{percent(s.path_accuracy)}</td>
-              <td>{percent(s.action_accuracy)}</td>
-              <td>{rate(s.team_accuracy)}</td>
-              <td>{rate(s.cause_accuracy)}</td>
-              <td>{chf(s.mistake_cost_chf)}</td>
-              <td>{rappen(s.cost_per_ticket_chf)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function RunTickets({ run }: Readonly<{ run: Evaluation }>) {
-  return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            {[
-              "Result",
-              "Ticket",
-              "Text",
-              "Difficulty",
-              "Expected",
-              "Agent",
-              "Expected tool or queue",
-              "Agent's tool or queue",
-              "Mistake (CHF)",
-              "Error",
-            ].map((name) => (
-              <th key={name} scope="col">
-                {name}
-              </th>
+        <div className="run-picker">
+          <label htmlFor="run-model">Model</label>
+          <select
+            id="run-model"
+            value={model}
+            onChange={(event) => {
+              setModel(event.target.value);
+              setCell(null);
+            }}
+          >
+            {models.map((m) => (
+              <option key={m}>{m}</option>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {run.tickets.map((t) => (
-            <tr key={t.id}>
-              <td className={t.action_correct ? "right" : "wrong"}>
-                {t.action_correct ? "Correct" : "Wrong"}
-              </td>
-              <td>{t.id}</td>
-              <td className="wide">{t.text}</td>
-              <td>{t.difficulty}</td>
-              <td>{t.expected_paths.map((p) => pathLabels[p]).join(" or ")}</td>
-              <td>{pathLabels[t.path]}</td>
-              <td>
-                <code>
-                  {[...t.expected_tools, ...t.expected_queues].join(", ")}
-                </code>
-              </td>
-              <td>
-                <code>{t.queue ?? t.tool ?? ""}</code>
-              </td>
-              <td>{chf(t.mistake_cost_chf)}</td>
-              <td>{t.error ?? ""}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function Board({ runs, costs }: Readonly<Pick<Evaluations, "runs" | "costs">>) {
-  const [chosen, setChosen] = useState(runs[0].id);
-  const run = runs.find((candidate) => candidate.id === chosen);
-  return (
-    <>
-      <h2>Saved evaluations</h2>
-      <Runs runs={runs} />
-      <p className="caption">
-        Mistake costs are assumptions: CHF {chf(costs.security)} for a routine
-        fix on a possible compromise, CHF {costs.wrong} for a wrong fix,
-        needless escalation or declined request, and CHF {costs.minor} for the
-        wrong tool or queue.
+          </select>
+        </div>
+        {designs.length > 1 && (
+          <Pills
+            legend="Design"
+            options={designs}
+            value={design}
+            label={(d) => (d === "loop" ? "Loop of lookups" : "One call")}
+            onChange={setDesign}
+          />
+        )}
+      </div>
+      <p className="quiet">
+        {dateTime(run.date)} · {run.summary.n} tickets · <code>{run.id}</code>
+        {run.sliced_from !== undefined &&
+          " · only tickets the Assistant would hand over"}
       </p>
-      <label htmlFor="evaluation">Open an evaluation</label>
-      <select
-        id="evaluation"
-        value={chosen}
-        onChange={(event) => {
-          setChosen(event.target.value);
-        }}
+      <DecisionMatrix run={run} selected={cell} onSelect={pick} />
+      <p className="caption">
+        Green: gain. Orange: loss. Dashed: also accepted. Click a cell to see
+        its tickets.
+      </p>
+      <Measures run={run} />
+      <details className="method">
+        <summary>By family</summary>
+        <ByGroup label="Family" groups={run.by_family} />
+      </details>
+      <details
+        className="method"
+        open={cell !== null || undefined}
+        key={cell ? `${cell.expected}-${cell.chosen}` : "all"}
       >
-        {runs.map((candidate) => (
-          <option key={candidate.id}>{candidate.id}</option>
-        ))}
-      </select>
-      {run && (
-        <>
-          <h2>Against the yardsticks</h2>
-          <Yardsticks run={run} />
-          <p className="caption">
-            Both yardsticks are free and learn from the knowledge base split.
-            Kappa is agreement beyond chance, so always giving one answer scores
-            0. The ± is the 95% margin of error, and a smaller gap than that may
-            be noise.
-          </p>
-          <h2>Paths</h2>
-          <Confusion run={run} />
-          <h2>By family</h2>
-          <ByGroup label="Family" groups={run.by_family} />
-          <h2>By difficulty</h2>
-          <ByGroup label="Difficulty" groups={run.by_difficulty} />
-          <h2>By ticket</h2>
-          <RunTickets run={run} />
-        </>
-      )}
-    </>
+        <summary>
+          {cell
+            ? `Right answer ${pathLabels[cell.expected]}, chosen ${pathLabels[cell.chosen]}`
+            : `Every ticket, ${run.tickets.length.toString()}`}
+        </summary>
+        {cell && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              setCell(null);
+            }}
+          >
+            Show every ticket
+          </button>
+        )}
+        <RunTickets run={run} cell={cell} />
+      </details>
+    </section>
   );
 }
 
-/** Every saved evaluation, with the yardsticks and measures of the one opened. */
-export function Evaluations() {
+/** Decision accuracy for one workload: a statement, the two sets side by
+ * side, then one run opened up as two matrices. */
+export function Evaluations({ workload }: Readonly<{ workload: Workload }>) {
   const { data, error } = useLoad(api.evaluations);
   if (error) return <p className="notice alert">{error}</p>;
-  if (!data) return null;
-  return data.runs.length === 0 ? (
-    <p className="notice">
-      No evaluations yet. Run <code>uv run -m evals --tiny</code> to create one.
-    </p>
-  ) : (
-    <Board runs={data.runs} costs={data.costs} />
+  if (!data) return <Loading label="Loading the evaluation" />;
+  const runs = data.runs.filter((r) => (r.mode ?? "queue") === workload);
+  if (runs.length === 0) {
+    return (
+      <p className="notice">
+        No evaluations of this workload yet. Run{" "}
+        <code>
+          uv run -m evals --tiny
+          {workload === "assistant" ? " --mode assistant" : ""}
+        </code>{" "}
+        to create one.
+      </p>
+    );
+  }
+  const design = workloadDesign[workload];
+  const lead = leadSet(workload);
+  const model =
+    bestModel(runs, design, data.models[workload], lead) ??
+    bestModel(runs, design, data.models[workload]) ??
+    data.models[workload];
+  const first = newest(runs, lead, model, design);
+  const shown = first?.model ?? model;
+  const assistant = workload === "assistant";
+  const door = assistant && first?.set === lead ? first : undefined;
+  return (
+    <div className="how accuracy" key={workload}>
+      {assistant ? (
+        <FrontDoorStatement run={door} minutes={data.minutes} />
+      ) : (
+        <Statement
+          dev={first}
+          unseen={newest(runs, "unseen_dev", shown, design)}
+        />
+      )}
+      {door && <Ended run={door} security={data.costs.security} />}
+      <DecisionValues workload={workload} matrix={data.matrices[workload]} />
+      <SetCards
+        runs={runs}
+        model={shown}
+        workload={workload}
+        security={data.costs.security}
+      />
+      <OneRun runs={runs} model={shown} workload={workload} />
+      <details className="method">
+        <summary>Every run, {runs.length} in all</summary>
+        <RunTable runs={runs} />
+      </details>
+    </div>
   );
 }

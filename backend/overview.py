@@ -227,16 +227,12 @@ SERVICES: list[dict] = [
 ]
 
 LIMITS: list[str] = [
-    "It has never seen a real client's documentation: the knowledge base is synthetic.",
-    "Every tool is simulated. Production needs least-privilege service accounts.",
-    "One model call per ticket, with no checks of its own yet. That arrives with "
-    "the investigation loop.",
-    "It sees the requester's record but can't look anything else up, so it can't "
-    "check a device or run a diagnostic. That arrives with the investigation loop.",
-    "SEC-04 in code reads lockouts from the records. A count written only in the "
-    'ticket, such as "locked out twice today", is still the model\'s to read.',
-    "Search works by meaning only, so bare error codes match poorly.",
-    "English only, though CorpLabs is Swiss.",
+    "The guides are synthetic: it has never read a real client's documentation.",
+    "Every fix is simulated. Production needs least-privilege service accounts.",
+    "One message per request: it can't ask the employee a follow-up yet.",
+    "Search sends request text to OpenAI in the US. Production would use Azure in "
+    "Switzerland North.",
+    "A lockout count written only in the ticket text is still the model's to read.",
 ]
 
 
@@ -289,7 +285,6 @@ def _result() -> dict | None:
         "path_margin": s["path_margin"],
         "cost_per_ticket_chf": s["cost_per_ticket_chf"],
         "time_per_ticket_sec": s["time_per_ticket_sec"],
-        "classifier_path_accuracy": run["yardsticks"]["classifier"]["path_accuracy"],
     }
 
 
@@ -334,10 +329,7 @@ def model() -> dict:
             "One forced tool call fills in a fixed decision form, reasoning first, "
             "so the model explains before it decides."
         ),
-        "why": (
-            "The cheapest Claude model that does the job today. A comparison of "
-            "models on a sample, with their cost, comes in Sprint 1's last commit."
-        ),
+        "why": ("Chosen per workload on measured accuracy, time and cost: see Models."),
     }
 
 

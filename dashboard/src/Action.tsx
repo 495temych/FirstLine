@@ -1,6 +1,10 @@
+import { useId, useState } from "react";
+import { RiCheckLine } from "@remixicon/react";
 import type { DraftTicket, Gate, Run, ToolResult } from "./api";
+import { HoldButton } from "./HoldButton";
 import { dateTime } from "./format";
 import { actionState } from "./gates";
+import { useOpenInQueue } from "./openInQueue";
 
 interface Choice {
   gate: Gate;
@@ -8,21 +12,35 @@ interface Choice {
   no: string;
   busy: boolean;
   onAnswer: (gate: Gate, approved: boolean) => void;
+  /** The yes changes something, so it takes a press and hold. */
+  hold?: boolean;
 }
 
-function Choices({ gate, yes, no, busy, onAnswer }: Readonly<Choice>) {
+function Choices(props: Readonly<Choice>) {
+  const { gate, yes, no, busy, onAnswer } = props;
   return (
     <div className="choices">
-      <button
-        type="button"
-        className="primary"
-        disabled={busy}
-        onClick={() => {
-          onAnswer(gate, true);
-        }}
-      >
-        {yes}
-      </button>
+      {props.hold ? (
+        <HoldButton
+          label={yes}
+          hint="Press and hold to confirm"
+          disabled={busy}
+          onConfirm={() => {
+            onAnswer(gate, true);
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={() => {
+            onAnswer(gate, true);
+          }}
+        >
+          {yes}
+        </button>
+      )}
       <button
         type="button"
         disabled={busy}
@@ -87,25 +105,72 @@ function TicketCard({ ticket }: Readonly<{ ticket: DraftTicket }>) {
   );
 }
 
-function Done({
-  result,
-  title,
-}: Readonly<{ result: ToolResult; title: string }>) {
+/** A fix that ran, folded to one line, as Kokonut UI's approved tool calls fold
+ * into a trace (MIT, kokonutui.com). Its input and output open on click. */
+function Done(
+  props: Readonly<{ result: ToolResult; title: string; run: Run }>,
+) {
+  const [open, setOpen] = useState(false);
+  const outputId = useId();
+  const { result, run } = props;
   return (
-    <div className="notice good">
-      <strong>{title}</strong>
-      <p>{result.detail}</p>
-      <small>{dateTime(result.timestamp)}</small>
+    <div className="trace-line good">
+      <button
+        type="button"
+        className="trace-head"
+        aria-expanded={open}
+        aria-controls={outputId}
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        <RiCheckLine className="trace-icon" aria-hidden="true" />
+        <strong>{props.title}</strong>
+        {run.tool_name && <code>{run.tool_name}</code>}
+        <small>{dateTime(result.timestamp)}</small>
+      </button>
+      <div id={outputId} className="trace-output" hidden={!open}>
+        <Facts
+          facts={Object.entries(run.tool_input ?? {}).map(([name, value]) => [
+            name,
+            String(value),
+          ])}
+        />
+        <p>{result.detail}</p>
+      </div>
     </div>
   );
 }
 
+/** A ticket the employee confirmed goes to the Queue, where a technician
+ * checks it, so the page shows it leaving and offers to follow it. */
 function TicketDone({ result }: Readonly<{ result: ToolResult }>) {
+  const open = useOpenInQueue();
+  const number = result.ticket_number;
   return (
-    <Done
-      result={result}
-      title={`Ticket ${result.ticket_number ?? ""} created (simulated)`}
-    />
+    <div className="notice good handed-over">
+      <strong>
+        Ticket {number ?? ""} created (simulated) and sent to the Queue
+      </strong>
+      <p>{result.detail}</p>
+      <ol className="handoff" aria-label="Where the ticket goes">
+        <li className="handoff-done">You confirmed it</li>
+        <li className="handoff-now">A technician checks it in the Queue</li>
+        <li>The team fixes it</li>
+      </ol>
+      {open && number && (
+        <button
+          type="button"
+          className="primary"
+          onClick={() => {
+            open(number);
+          }}
+        >
+          See it in the Queue
+        </button>
+      )}
+      <small>{dateTime(result.timestamp)}</small>
+    </div>
   );
 }
 
@@ -180,6 +245,7 @@ export function Action(
             no="Decline fix"
             busy={busy}
             onAnswer={onAnswer}
+            hold
           />
         </>
       );
@@ -200,12 +266,13 @@ export function Action(
       return <p className="notice good">Marked as resolved.</p>;
     case "fix_done":
       return (
-        <>
-          {fix}
-          {run.tool_result && (
-            <Done result={run.tool_result} title="Fix ran (simulated)" />
-          )}
-        </>
+        run.tool_result && (
+          <Done
+            result={run.tool_result}
+            title="Fix ran (simulated)"
+            run={run}
+          />
+        )
       );
     case "ticket_done":
       return (

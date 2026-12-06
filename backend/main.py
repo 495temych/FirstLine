@@ -17,16 +17,17 @@ from pydantic import BaseModel, StringConstraints
 from agent import actions, config, models, records, tracing
 from agent.graph import GraphState, build_graph, initial_state
 from backend import (
+    agent_view,
     benchmark,
-    economics,
-    harness,
+    inside,
     overview,
     queue_board,
     retrieval_view,
+    roi,
     stats,
     store,
 )
-from evals import runner, scoring
+from evals import runner, scoring, utility
 
 RUN_FIELDS = [
     "query",
@@ -59,9 +60,10 @@ app = FastAPI(title="FirstLine", lifespan=lifespan)
 app.include_router(queue_board.router)
 app.include_router(overview.router)
 app.include_router(retrieval_view.router)
-app.include_router(economics.router)
+app.include_router(roi.router)
 app.include_router(benchmark.router)
-app.include_router(harness.router)
+app.include_router(inside.router)
+app.include_router(agent_view.router)
 
 _gate_lock = Lock()  # two answers to one gate must not both pass its check
 
@@ -184,7 +186,7 @@ def _work(run_id: str, state: GraphState, ticket: "NewTicket") -> None:
         running.pop(run_id, None)
 
 
-READABLE_SETS = {"rules", *runner.REVIEW_SPLITS}
+READABLE_SETS = {"rules", "front_door", *runner.REVIEW_SPLITS}
 
 
 def latest_results(runs: list[dict]) -> dict[str, dict]:
@@ -206,6 +208,8 @@ def health() -> dict:
         "model": models.label(config.model_name()),
         # The most an Assistant run may spend looking things up before it decides.
         "assistant_limit_chf": config.MAX_LOOP_CHF,
+        # The most lookups it may make before it must decide.
+        "assistant_max_lookups": config.MAX_LOOKUPS,
     }
 
 
@@ -275,30 +279,53 @@ def answer_gate(run_id: str, answer: GateAnswer) -> dict:
         with _traced(run_id):
             _graph().invoke(Command(resume=answer.approved), _thread(run_id))
         snapshot = _snapshot(run_id)
-        ran = not snapshot.next and snapshot.values["tool_result"] is not None
+        result = snapshot.values["tool_result"]
+        ran = not snapshot.next and result is not None
         store.shared().answered(
             run_id,
             {"gate": answer.gate, "approved": answer.approved},
-            snapshot.values["tool_result"] if ran else None,
+            result if ran else None,
         )
+    number = (result or {}).get("ticket_number") if ran else None
+    if number and answer.gate == "confirm_ticket":
+        # The ticket goes to the Queue, where a technician checks it.
+        queue_board.board.hand_over(number, snapshot.values)
     return _view(run_id, snapshot)
+
+
+def as_seen(run: dict) -> dict:
+    """A run as its workload sees it: a Queue run keeps only the tickets the
+    Assistant would hand over, with its measures and values worked out again."""
+    if runner.mode_of(run) != "queue":
+        return run
+    return runner.with_utility(utility.as_queue_sees(run))
 
 
 def readable(run: dict) -> dict:
     """A saved run as the API may show it: a held-out run keeps its scores only."""
-    return run if run["set"] in READABLE_SETS else {**run, "tickets": []}
+    if run["set"] in READABLE_SETS:
+        return run
+    return {**run, "tickets": []}
 
 
 @app.get("/api/evaluations", operation_id="list_evaluations")
 def list_evaluations() -> dict:
-    """List saved evaluations, with the assumed mistake costs."""
+    """List saved evaluations, with the assumed mistake costs and the model each
+    workload runs on."""
     return {
-        "runs": [readable(run) for run in runner.load_runs()],
+        "runs": [readable(as_seen(run)) for run in runner.load_runs()],
+        "models": {"queue": config.queue_model(), "assistant": config.model_name()},
         "costs": {
             "security": scoring.COST_SECURITY,
             "wrong": scoring.COST_WRONG,
             "minor": scoring.COST_MINOR,
         },
+        "matrices": {
+            workload: {**utility.bars(workload), "key": utility.KEYS[workload]}
+            for workload in ("assistant", "queue")
+        },
+        # The Assistant's minutes saved per outcome, (technician, employee).
+        "minutes": utility.MINUTES,
     }
 
 

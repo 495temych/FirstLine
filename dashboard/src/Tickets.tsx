@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, type LabelledTicket, type ScoredTicket } from "./api";
 import { pathLabels } from "./format";
 import { useLoad } from "./useLoad";
+import { Loading } from "./motion/Loading";
 
 const PATHS = ["SELF_SERVE", "AUTO_FIX", "ESCALATE", "OUT_OF_SCOPE"];
 const DIFFICULTIES = ["routine", "hard", "records"];
@@ -274,6 +275,6 @@ function Browser({ tickets }: Readonly<{ tickets: LabelledTicket[] }>) {
 export function Tickets() {
   const { data, error } = useLoad(api.tickets);
   if (error) return <p className="notice alert">{error}</p>;
-  if (!data) return null;
+  if (!data) return <Loading label="Loading the tickets" slides={1} />;
   return <Browser tickets={data} />;
 }

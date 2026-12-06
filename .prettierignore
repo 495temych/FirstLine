@@ -1,0 +1,8 @@
+# BoardUI's source, vendored as it ships: see docs/DECISIONS.md.
+dashboard/src/components/
+dashboard/src/hooks/
+dashboard/src/styles/
+dashboard/src/utils/
+# The static demo, generated: see backend/export_demo.py.
+dashboard/demo-data/
+dashboard/dist-demo/

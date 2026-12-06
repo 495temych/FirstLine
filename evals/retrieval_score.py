@@ -1,6 +1,9 @@
-"""Scores retrieval on the imported tickets. It calls no chat model, so it's free.
+"""Scores retrieval on the imported tickets and the chat requests. It calls no chat
+model, so it costs nothing, or a fraction of a rappen with hosted embeddings.
 
 A family with a playbook should find it. A family without one should find nothing.
+A chat request should find the first guide its label names, and one that isn't IT
+should find nothing.
 """
 
 import json
@@ -11,7 +14,9 @@ from evals.import_tickets import family_of
 
 RUNS_DIR = config.EVALS_DIR / "retrieval"
 DEFAULT_SPLITS = ("dev", "unseen_dev")
-SPLITS = ("kb", "dev", "held_out", "unseen_dev", "unseen_held_out")
+SPLITS = ("kb", "dev", "held_out", "unseen_dev", "unseen_held_out", "front_door")
+CHAT_SETS = ("front_door",)  # hand-written requests, labelled by guide, not family
+CHAT_FAMILY = "CHAT"
 RECALL_AT = 2
 RANKS_KEPT = 5  # each ticket keeps its best few playbooks, for the Retrieval page
 HIT_RATE_FLOOR = 0.95
@@ -42,7 +47,11 @@ def _scores(expected_doc: str | None, ranked: list[dict]) -> tuple:
 
 
 def score_ticket(
-    ticket: dict, expected_doc: str | None, retrieved: list[dict], ranked: list[dict]
+    ticket: dict,
+    expected_doc: str | None,
+    retrieved: list[dict],
+    ranked: list[dict],
+    family: str | None = None,
 ) -> dict:
     """Score the playbook returned against the one the family should find.
 
@@ -54,7 +63,7 @@ def score_ticket(
     right_score, best_wrong_score = _scores(expected_doc, ranked)
     return {
         "id": ticket["id"],
-        "family": family_of(ticket["id"]),
+        "family": family or family_of(ticket["id"]),
         "expected": expected_doc,
         "top": doc,
         "score": top["score"] if top else None,
@@ -130,30 +139,51 @@ def kb_version() -> str:
     return retrieval.kb_version()
 
 
+def _chat_cases(name: str) -> list[tuple[dict, str, str | None]]:
+    """Each chat request, its text, and the first guide its label names."""
+    folder = config.EVALS_DIR
+    tickets = json.loads((folder / f"{name}_tickets.json").read_text())
+    answers = {
+        a["id"]: a for a in json.loads((folder / f"{name}_answers.json").read_text())
+    }
+    return [(t, t["text"], (answers[t["id"]]["units"] or [None])[0]) for t in tickets]
+
+
+def _cases(name: str, families: dict[str, dict]) -> list[tuple[dict, str, str | None]]:
+    if name in CHAT_SETS:
+        return _chat_cases(name)
+    return [
+        (
+            t,
+            f"{t['title']}\n\n{t['description']}",
+            families[family_of(t["id"])]["doc"],
+        )
+        for t in load_split(name)
+    ]
+
+
 def evaluate(name: str) -> dict:
     """Score one set."""
-    families = load_families()
-    rows = []
-    for ticket in load_split(name):
-        query = f"{ticket['title']}\n\n{ticket['description']}"
-        expected = families[family_of(ticket["id"])]["doc"]
-        rows.append(
-            score_ticket(
-                ticket,
-                expected,
-                retrieval.retrieve(query),
-                retrieval.rank_playbooks(query),
-            )
+    families = load_families() | {CHAT_FAMILY: {"name": "Chat requests", "doc": None}}
+    chat = name in CHAT_SETS
+    rows = [
+        score_ticket(
+            ticket,
+            expected,
+            retrieval.retrieve(query),
+            retrieval.rank_playbooks(query),
+            CHAT_FAMILY if chat else None,
         )
+        for ticket, query, expected in _cases(name, families)
+    ]
     now = datetime.now(UTC)
     return {
         "id": f"{now:%Y%m%dT%H%M%S}-retrieval-{name}",
         "date": now.isoformat(timespec="seconds"),
         "set": name,
         "kb_version": kb_version(),
-        "sure": retrieval.PLAYBOOK_SURE,
-        "threshold": retrieval.PLAYBOOK_THRESHOLD,
-        "margin": retrieval.PLAYBOOK_MARGIN,
+        "embedding_model": retrieval.embedding_model(),
+        **retrieval.bar()._asdict(),
         "top_k": retrieval.TOP_K,
         "summary": summarize(rows),
         "by_family": by_family(rows, families),
@@ -196,7 +226,8 @@ def print_report(run: dict) -> None:
 def main(names: list[str] | None, save: bool) -> None:
     """Score each set and print it, saving the runs if asked.
 
-    It fails if a set's hit rate is under the floor, so `poe check` catches a drop.
+    It fails if an imported set's hit rate is under the floor, so `poe check`
+    catches a drop. Chat requests are scored to compare, with no floor yet.
     """
     too_low = []
     for name in names or DEFAULT_SPLITS:
@@ -205,7 +236,7 @@ def main(names: list[str] | None, save: bool) -> None:
         if save:
             save_run(run)
         hit_rate = run["summary"]["hit_rate"]
-        if hit_rate is not None and hit_rate < HIT_RATE_FLOOR:
+        if name not in CHAT_SETS and hit_rate is not None and hit_rate < HIT_RATE_FLOOR:
             too_low.append(name)
     if too_low:
         raise SystemExit(f"Hit rate is under {HIT_RATE_FLOOR:.0%} on {too_low}")

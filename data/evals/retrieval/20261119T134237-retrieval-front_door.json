@@ -1,0 +1,1726 @@
+{
+  "id": "20261119T134237-retrieval-front_door",
+  "date": "2026-11-19T13:42:37+00:00",
+  "set": "front_door",
+  "kb_version": "916db54c",
+  "embedding_model": "all-MiniLM-L6-v2",
+  "sure": 0.52,
+  "threshold": 0.4,
+  "margin": 0.15,
+  "support": 0.35,
+  "top_k": 2,
+  "summary": {
+    "n": 40,
+    "covered": 34,
+    "uncovered": 6,
+    "hit_rate": 0.6176470588235294,
+    "mean_reciprocal_rank": 0.9138655462184875,
+    "recall": 0.9705882352941176,
+    "false_match_rate": 0.0
+  },
+  "by_family": {
+    "CHAT": {
+      "n": 40,
+      "covered": 34,
+      "uncovered": 6,
+      "hit_rate": 0.6176470588235294,
+      "mean_reciprocal_rank": 0.9138655462184875,
+      "recall": 0.9705882352941176,
+      "false_match_rate": 0.0,
+      "name": "Chat requests",
+      "doc": null
+    }
+  },
+  "tickets": [
+    {
+      "id": "FD-001",
+      "family": "CHAT",
+      "expected": "account-lockout",
+      "top": "account-lockout",
+      "score": 0.49859795994427725,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.49859795994427725,
+      "best_wrong_score": 0.22355153767202496,
+      "ranked": [
+        {
+          "doc": "account-lockout",
+          "section": "Error codes",
+          "score": 0.49859795994427725
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Error codes",
+          "score": 0.22355153767202496
+        },
+        {
+          "doc": "outlook",
+          "section": "Symptoms",
+          "score": 0.1944919629269145
+        },
+        {
+          "doc": "wifi",
+          "section": "Error codes",
+          "score": 0.19019202022521658
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Known causes",
+          "score": 0.18522703452388944
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-002",
+      "family": "CHAT",
+      "expected": "software-install",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.3622894139455437,
+      "best_wrong_score": 0.14263997857450159,
+      "ranked": [
+        {
+          "doc": "software-install",
+          "section": "Symptoms",
+          "score": 0.3622894139455437
+        },
+        {
+          "doc": "teams",
+          "section": "Checks",
+          "score": 0.14263997857450159
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Fix",
+          "score": 0.1302759446435161
+        },
+        {
+          "doc": "onedrive",
+          "section": "Fix",
+          "score": 0.10944194529419526
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Symptoms",
+          "score": 0.10304210131538105
+        }
+      ],
+      "also": [
+        {
+          "doc": "sec-07-software-and-admin-rights",
+          "kind": "policy",
+          "section": null,
+          "score": 0.3804823560147774
+        }
+      ]
+    },
+    {
+      "id": "FD-003",
+      "family": "CHAT",
+      "expected": "hardware-peripherals",
+      "top": "hardware-peripherals",
+      "score": 0.528764774837464,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.528764774837464,
+      "best_wrong_score": 0.25709843411273803,
+      "ranked": [
+        {
+          "doc": "hardware-peripherals",
+          "section": "Symptoms",
+          "score": 0.528764774837464
+        },
+        {
+          "doc": "laptop-performance",
+          "section": "When to escalate",
+          "score": 0.25709843411273803
+        },
+        {
+          "doc": "teams",
+          "section": "Symptoms",
+          "score": 0.23307145611778446
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Fix",
+          "score": 0.22739297779004014
+        },
+        {
+          "doc": "wifi",
+          "section": "Fix",
+          "score": 0.21476276325367238
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-004",
+      "family": "CHAT",
+      "expected": "onedrive",
+      "top": "onedrive",
+      "score": 0.6557964118797917,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.6557964118797917,
+      "best_wrong_score": 0.3014074110356433,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.6557964118797917
+        },
+        {
+          "doc": "printing",
+          "section": "When to escalate",
+          "score": 0.3014074110356433
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Fix",
+          "score": 0.29394822561604383
+        },
+        {
+          "doc": "outlook",
+          "section": "When to escalate",
+          "score": 0.29270375152568306
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Fix",
+          "score": 0.28576028439407763
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.5094528704689335
+        }
+      ]
+    },
+    {
+      "id": "FD-005",
+      "family": "CHAT",
+      "expected": "onedrive",
+      "top": "onedrive",
+      "score": 0.6188724473550945,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.6188724473550945,
+      "best_wrong_score": 0.4456982868879295,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "When to escalate",
+          "score": 0.6188724473550945
+        },
+        {
+          "doc": "laptop-performance",
+          "section": "Fix",
+          "score": 0.4456982868879295
+        },
+        {
+          "doc": "shared-drive",
+          "section": "When to escalate",
+          "score": 0.3440983854052173
+        },
+        {
+          "doc": "outlook",
+          "section": "When to escalate",
+          "score": 0.28039485149287846
+        },
+        {
+          "doc": "printing",
+          "section": "When to escalate",
+          "score": 0.2659770865859097
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-006",
+      "family": "CHAT",
+      "expected": "sso-mfa",
+      "top": "sso-mfa",
+      "score": 0.554070104442665,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.554070104442665,
+      "best_wrong_score": 0.41176126221422865,
+      "ranked": [
+        {
+          "doc": "sso-mfa",
+          "section": "Fix",
+          "score": 0.554070104442665
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Checks",
+          "score": 0.41176126221422865
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Fix",
+          "score": 0.4090471863694408
+        },
+        {
+          "doc": "outlook",
+          "section": "Checks",
+          "score": 0.37366306828559925
+        },
+        {
+          "doc": "software-install",
+          "section": "Checks",
+          "score": 0.3667672352034236
+        }
+      ],
+      "also": [
+        {
+          "doc": "sec-04-account-lockout",
+          "kind": "policy",
+          "section": null,
+          "score": 0.40190252048506614
+        }
+      ]
+    },
+    {
+      "id": "FD-007",
+      "family": "CHAT",
+      "expected": "laptop-performance",
+      "top": "laptop-performance",
+      "score": 0.4407173674535152,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.4407173674535152,
+      "best_wrong_score": 0.18520196352548463,
+      "ranked": [
+        {
+          "doc": "laptop-performance",
+          "section": "Error codes",
+          "score": 0.4407173674535152
+        },
+        {
+          "doc": "hardware-peripherals",
+          "section": "Checks",
+          "score": 0.18520196352548463
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.17289993251610333
+        },
+        {
+          "doc": "printing",
+          "section": "When to escalate",
+          "score": 0.1686659757581841
+        },
+        {
+          "doc": "teams",
+          "section": "Known causes",
+          "score": 0.16306560344315935
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-008",
+      "family": "CHAT",
+      "expected": "shared-drive",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.5033569968342178,
+      "best_wrong_score": 0.40951178913092234,
+      "ranked": [
+        {
+          "doc": "shared-drive",
+          "section": "Checks",
+          "score": 0.5033569968342178
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Fix",
+          "score": 0.40951178913092234
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Fix",
+          "score": 0.282030300170513
+        },
+        {
+          "doc": "onedrive",
+          "section": "Fix",
+          "score": 0.2658833269173814
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.26258115194459336
+        }
+      ],
+      "also": [
+        {
+          "doc": "escalation-queues",
+          "kind": "reference",
+          "section": null,
+          "score": 0.4443644602605169
+        }
+      ]
+    },
+    {
+      "id": "FD-009",
+      "family": "CHAT",
+      "expected": "printing",
+      "top": "printing",
+      "score": 0.5778543154520157,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.5778543154520157,
+      "best_wrong_score": 0.2867502619298909,
+      "ranked": [
+        {
+          "doc": "printing",
+          "section": "Fix",
+          "score": 0.5778543154520157
+        },
+        {
+          "doc": "onedrive",
+          "section": "Symptoms",
+          "score": 0.2867502619298909
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.2668934550524662
+        },
+        {
+          "doc": "laptop-performance",
+          "section": "When to escalate",
+          "score": 0.26599323801804053
+        },
+        {
+          "doc": "shared-drive",
+          "section": "When to escalate",
+          "score": 0.220679960424075
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-010",
+      "family": "CHAT",
+      "expected": "software-install",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.36378321581760975,
+      "best_wrong_score": 0.2211048312273274,
+      "ranked": [
+        {
+          "doc": "software-install",
+          "section": "Symptoms",
+          "score": 0.36378321581760975
+        },
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.2211048312273274
+        },
+        {
+          "doc": "teams",
+          "section": "Checks",
+          "score": 0.19514424392813928
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Symptoms",
+          "score": 0.16240902304721158
+        },
+        {
+          "doc": "printing",
+          "section": "Error codes",
+          "score": 0.14857961393112984
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-011",
+      "family": "CHAT",
+      "expected": "teams",
+      "top": "teams",
+      "score": 0.6861712231034521,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.6861712231034521,
+      "best_wrong_score": 0.24867032193820404,
+      "ranked": [
+        {
+          "doc": "teams",
+          "section": "Symptoms",
+          "score": 0.6861712231034521
+        },
+        {
+          "doc": "printing",
+          "section": "Symptoms",
+          "score": 0.24867032193820404
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Symptoms",
+          "score": 0.2439320552012749
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.22293278129583832
+        },
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.21811024227787168
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-012",
+      "family": "CHAT",
+      "expected": "laptop-performance",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 2,
+      "right_score": 0.4677156765334561,
+      "best_wrong_score": 0.4842557448045828,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Symptoms",
+          "score": 0.4842557448045828
+        },
+        {
+          "doc": "laptop-performance",
+          "section": "Fix",
+          "score": 0.4677156765334561
+        },
+        {
+          "doc": "printing",
+          "section": "When to escalate",
+          "score": 0.2831600669248069
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Known causes",
+          "score": 0.2714576324592539
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Known causes",
+          "score": 0.2542731584743374
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-013",
+      "family": "CHAT",
+      "expected": "vpn-access",
+      "top": "vpn-access",
+      "score": 0.525897394854429,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.525897394854429,
+      "best_wrong_score": 0.3191927863241812,
+      "ranked": [
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.525897394854429
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Error codes",
+          "score": 0.3191927863241812
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Checks",
+          "score": 0.319059822093507
+        },
+        {
+          "doc": "wifi",
+          "section": "Error codes",
+          "score": 0.28496307150989625
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.262938329936764
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-014",
+      "family": "CHAT",
+      "expected": "outlook",
+      "top": "sso-mfa",
+      "score": 0.5341925693800995,
+      "hit": false,
+      "false_match": false,
+      "rank": 2,
+      "right_score": 0.528692729348474,
+      "best_wrong_score": 0.5341925693800995,
+      "ranked": [
+        {
+          "doc": "sso-mfa",
+          "section": "Symptoms",
+          "score": 0.5341925693800995
+        },
+        {
+          "doc": "outlook",
+          "section": "Checks",
+          "score": 0.528692729348474
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Fix",
+          "score": 0.5233449693656339
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.3425268442548576
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Symptoms",
+          "score": 0.3121349189192401
+        }
+      ],
+      "also": [
+        {
+          "doc": "sec-04-account-lockout",
+          "kind": "policy",
+          "section": null,
+          "score": 0.42567496687452666
+        }
+      ]
+    },
+    {
+      "id": "FD-015",
+      "family": "CHAT",
+      "expected": "software-install",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.3856087446374907,
+      "best_wrong_score": 0.30757915196892205,
+      "ranked": [
+        {
+          "doc": "software-install",
+          "section": "Symptoms",
+          "score": 0.3856087446374907
+        },
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.30757915196892205
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Symptoms",
+          "score": 0.2539431780245406
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Symptoms",
+          "score": 0.2506341325619711
+        },
+        {
+          "doc": "teams",
+          "section": "Checks",
+          "score": 0.2431332249985726
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-016",
+      "family": "CHAT",
+      "expected": "shared-drive",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.467032612352031,
+      "best_wrong_score": 0.40516593730736583,
+      "ranked": [
+        {
+          "doc": "shared-drive",
+          "section": "Error codes",
+          "score": 0.467032612352031
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.40516593730736583
+        },
+        {
+          "doc": "onedrive",
+          "section": "When to escalate",
+          "score": 0.30203414831163256
+        },
+        {
+          "doc": "disk-encryption",
+          "section": "Known causes",
+          "score": 0.2808184818940746
+        },
+        {
+          "doc": "dns",
+          "section": "Fix",
+          "score": 0.2588290906484929
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-017",
+      "family": "CHAT",
+      "expected": "teams",
+      "top": "teams",
+      "score": 0.7603112620489308,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.7603112620489308,
+      "best_wrong_score": 0.3520818251431107,
+      "ranked": [
+        {
+          "doc": "teams",
+          "section": "Symptoms",
+          "score": 0.7603112620489308
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Symptoms",
+          "score": 0.3520818251431107
+        },
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.33178597685553834
+        },
+        {
+          "doc": "onedrive",
+          "section": "Symptoms",
+          "score": 0.30326751084363845
+        },
+        {
+          "doc": "dns",
+          "section": "Fix",
+          "score": 0.29087623729515
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-018",
+      "family": "CHAT",
+      "expected": "wifi",
+      "top": "wifi",
+      "score": 0.48455913691976654,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.48455913691976654,
+      "best_wrong_score": 0.3110083629802075,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.48455913691976654
+        },
+        {
+          "doc": "laptop-performance",
+          "section": "When to escalate",
+          "score": 0.3110083629802075
+        },
+        {
+          "doc": "teams",
+          "section": "Symptoms",
+          "score": 0.26035610873187437
+        },
+        {
+          "doc": "hardware-peripherals",
+          "section": "When to escalate",
+          "score": 0.2236580807439796
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Fix",
+          "score": 0.20333742872212315
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-019",
+      "family": "CHAT",
+      "expected": "printing",
+      "top": "printing",
+      "score": 0.7026146545038428,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.7026146545038428,
+      "best_wrong_score": 0.36316248914043325,
+      "ranked": [
+        {
+          "doc": "printing",
+          "section": "Error codes",
+          "score": 0.7026146545038428
+        },
+        {
+          "doc": "hardware-peripherals",
+          "section": "Error codes",
+          "score": 0.36316248914043325
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.300460436004699
+        },
+        {
+          "doc": "laptop-performance",
+          "section": "When to escalate",
+          "score": 0.2961784487202735
+        },
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.2739894327236454
+        }
+      ],
+      "also": [
+        {
+          "doc": "escalation-queues",
+          "kind": "reference",
+          "section": null,
+          "score": 0.39322241154329385
+        }
+      ]
+    },
+    {
+      "id": "FD-020",
+      "family": "CHAT",
+      "expected": "account-lockout",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.07043680040481576,
+      "best_wrong_score": 0.06690155072877622,
+      "ranked": [
+        {
+          "doc": "account-lockout",
+          "section": "When to escalate",
+          "score": 0.07043680040481576
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Symptoms",
+          "score": 0.06690155072877622
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.06407920653398085
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.06287525574168629
+        },
+        {
+          "doc": "outlook",
+          "section": "Known causes",
+          "score": 0.05595351582765059
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-021",
+      "family": "CHAT",
+      "expected": "printing",
+      "top": "printing",
+      "score": 0.5978676355540151,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.5978676355540151,
+      "best_wrong_score": 0.3880407118205669,
+      "ranked": [
+        {
+          "doc": "printing",
+          "section": "Symptoms",
+          "score": 0.5978676355540151
+        },
+        {
+          "doc": "hardware-peripherals",
+          "section": "Error codes",
+          "score": 0.3880407118205669
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.3777842908605391
+        },
+        {
+          "doc": "software-install",
+          "section": "Known causes",
+          "score": 0.3538014991608687
+        },
+        {
+          "doc": "onedrive",
+          "section": "Error codes",
+          "score": 0.3291722766908801
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-022",
+      "family": "CHAT",
+      "expected": "disk-encryption",
+      "top": "disk-encryption",
+      "score": 0.7671707584354654,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.7671707584354654,
+      "best_wrong_score": 0.6163834137416921,
+      "ranked": [
+        {
+          "doc": "disk-encryption",
+          "section": "Error codes",
+          "score": 0.7671707584354654
+        },
+        {
+          "doc": "device-compliance",
+          "section": "When to escalate",
+          "score": 0.6163834137416921
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Error codes",
+          "score": 0.33404212215225254
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Fix",
+          "score": 0.33263549536249015
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.30354339723396556
+        }
+      ],
+      "also": [
+        {
+          "doc": "sec-09-device-compliance",
+          "kind": "policy",
+          "section": null,
+          "score": 0.4293164746628507
+        }
+      ]
+    },
+    {
+      "id": "FD-023",
+      "family": "CHAT",
+      "expected": "hardware-peripherals",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 2,
+      "right_score": 0.30075351498314334,
+      "best_wrong_score": 0.319912570791847,
+      "ranked": [
+        {
+          "doc": "teams",
+          "section": "Known causes",
+          "score": 0.319912570791847
+        },
+        {
+          "doc": "hardware-peripherals",
+          "section": "Checks",
+          "score": 0.30075351498314334
+        },
+        {
+          "doc": "laptop-performance",
+          "section": "When to escalate",
+          "score": 0.2969156873949945
+        },
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.21219101641104346
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Fix",
+          "score": 0.1956079042406569
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-024",
+      "family": "CHAT",
+      "expected": "hardware-peripherals",
+      "top": "hardware-peripherals",
+      "score": 0.6039231643916085,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.6039231643916085,
+      "best_wrong_score": 0.23214582275576803,
+      "ranked": [
+        {
+          "doc": "hardware-peripherals",
+          "section": "Symptoms",
+          "score": 0.6039231643916085
+        },
+        {
+          "doc": "printing",
+          "section": "When to escalate",
+          "score": 0.23214582275576803
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Fix",
+          "score": 0.2245346429208416
+        },
+        {
+          "doc": "wifi",
+          "section": "Fix",
+          "score": 0.21514412891235205
+        },
+        {
+          "doc": "disk-encryption",
+          "section": "Symptoms",
+          "score": 0.18541515436928135
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-025",
+      "family": "CHAT",
+      "expected": "teams",
+      "top": "teams",
+      "score": 0.6466527971426683,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.6466527971426683,
+      "best_wrong_score": 0.3002483512005656,
+      "ranked": [
+        {
+          "doc": "teams",
+          "section": "Symptoms",
+          "score": 0.6466527971426683
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Symptoms",
+          "score": 0.3002483512005656
+        },
+        {
+          "doc": "onedrive",
+          "section": "Symptoms",
+          "score": 0.28872144540067
+        },
+        {
+          "doc": "laptop-performance",
+          "section": "Known causes",
+          "score": 0.27457159863781255
+        },
+        {
+          "doc": "dns",
+          "section": "Fix",
+          "score": 0.2711930986543078
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-026",
+      "family": "CHAT",
+      "expected": "onedrive",
+      "top": "onedrive",
+      "score": 0.7822826523727768,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.7822826523727768,
+      "best_wrong_score": 0.4275955775970701,
+      "ranked": [
+        {
+          "doc": "onedrive",
+          "section": "Known causes",
+          "score": 0.7822826523727768
+        },
+        {
+          "doc": "laptop-performance",
+          "section": "Fix",
+          "score": 0.4275955775970701
+        },
+        {
+          "doc": "shared-drive",
+          "section": "When to escalate",
+          "score": 0.3465803959501207
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Known causes",
+          "score": 0.27809453151387536
+        },
+        {
+          "doc": "printing",
+          "section": "When to escalate",
+          "score": 0.27593356299352034
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Known organizational quirks",
+          "score": 0.4730988103162417
+        }
+      ]
+    },
+    {
+      "id": "FD-027",
+      "family": "CHAT",
+      "expected": "dns",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 2,
+      "right_score": 0.4203726664617625,
+      "best_wrong_score": 0.4869492873989522,
+      "ranked": [
+        {
+          "doc": "wifi",
+          "section": "Symptoms",
+          "score": 0.4869492873989522
+        },
+        {
+          "doc": "dns",
+          "section": "Error codes",
+          "score": 0.4203726664617625
+        },
+        {
+          "doc": "teams",
+          "section": "Error codes",
+          "score": 0.3495714569265273
+        },
+        {
+          "doc": "shared-drive",
+          "section": "Symptoms",
+          "score": 0.3329620373894766
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Symptoms",
+          "score": 0.3310674423456769
+        }
+      ],
+      "also": [
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Naming conventions",
+          "score": 0.573990069946036
+        },
+        {
+          "doc": "company-profile",
+          "kind": "reference",
+          "section": "Company",
+          "score": 0.44447413425354665
+        }
+      ]
+    },
+    {
+      "id": "FD-028",
+      "family": "CHAT",
+      "expected": "laptop-performance",
+      "top": "laptop-performance",
+      "score": 0.4267802436040884,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.4267802436040884,
+      "best_wrong_score": 0.2537286106874862,
+      "ranked": [
+        {
+          "doc": "laptop-performance",
+          "section": "Known causes",
+          "score": 0.4267802436040884
+        },
+        {
+          "doc": "teams",
+          "section": "Known causes",
+          "score": 0.2537286106874862
+        },
+        {
+          "doc": "disk-encryption",
+          "section": "Symptoms",
+          "score": 0.2372111901478971
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.22045234912140943
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Known causes",
+          "score": 0.19723678714386617
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-029",
+      "family": "CHAT",
+      "expected": "outlook",
+      "top": "outlook",
+      "score": 0.5904764645121625,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.5904764645121625,
+      "best_wrong_score": 0.3178119873265346,
+      "ranked": [
+        {
+          "doc": "outlook",
+          "section": "Known causes",
+          "score": 0.5904764645121625
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.3178119873265346
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Known causes",
+          "score": 0.31571442589662346
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Error codes",
+          "score": 0.2705630365951506
+        },
+        {
+          "doc": "dns",
+          "section": "Known causes",
+          "score": 0.2630486014369422
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-030",
+      "family": "CHAT",
+      "expected": "hardware-peripherals",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 14,
+      "right_score": -0.028743197413776116,
+      "best_wrong_score": 0.08046115205007065,
+      "ranked": [
+        {
+          "doc": "laptop-performance",
+          "section": "Error codes",
+          "score": 0.08046115205007065
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.07546635196339663
+        },
+        {
+          "doc": "printing",
+          "section": "Error codes",
+          "score": 0.07232980044763423
+        },
+        {
+          "doc": "outlook",
+          "section": "Known causes",
+          "score": 0.06775377452872824
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Symptoms",
+          "score": 0.060097610621475214
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-031",
+      "family": "CHAT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.13058913334245104,
+      "ranked": [
+        {
+          "doc": "outlook",
+          "section": "When to escalate",
+          "score": 0.13058913334245104
+        },
+        {
+          "doc": "teams",
+          "section": "Checks",
+          "score": 0.1000192488298949
+        },
+        {
+          "doc": "account-lockout",
+          "section": "When to escalate",
+          "score": 0.09474518475881258
+        },
+        {
+          "doc": "hardware-peripherals",
+          "section": "When to escalate",
+          "score": 0.06772155170679559
+        },
+        {
+          "doc": "shared-drive",
+          "section": "When to escalate",
+          "score": 0.06763024972833559
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-032",
+      "family": "CHAT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.2656722319923899,
+      "ranked": [
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.2656722319923899
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.2455962554808337
+        },
+        {
+          "doc": "dns",
+          "section": "Symptoms",
+          "score": 0.2328739532761533
+        },
+        {
+          "doc": "hardware-peripherals",
+          "section": "Known causes",
+          "score": 0.22230908706584623
+        },
+        {
+          "doc": "disk-encryption",
+          "section": "Known causes",
+          "score": 0.2120618301859209
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-033",
+      "family": "CHAT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.14055321598207526,
+      "ranked": [
+        {
+          "doc": "account-lockout",
+          "section": "When to escalate",
+          "score": 0.14055321598207526
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.13321779789745308
+        },
+        {
+          "doc": "printing",
+          "section": "Error codes",
+          "score": 0.12087114073939877
+        },
+        {
+          "doc": "disk-encryption",
+          "section": "Fix",
+          "score": 0.10593713417038705
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Error codes",
+          "score": 0.08033838934336923
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-034",
+      "family": "CHAT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.05506581702382117,
+      "ranked": [
+        {
+          "doc": "account-lockout",
+          "section": "When to escalate",
+          "score": 0.05506581702382117
+        },
+        {
+          "doc": "wifi",
+          "section": "Known causes",
+          "score": 0.0448586722858933
+        },
+        {
+          "doc": "shared-drive",
+          "section": "When to escalate",
+          "score": 0.029348461968618768
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Error codes",
+          "score": 0.02488242513788419
+        },
+        {
+          "doc": "printing",
+          "section": "Error codes",
+          "score": 0.015459378060666606
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-035",
+      "family": "CHAT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.24366580110027847,
+      "ranked": [
+        {
+          "doc": "account-lockout",
+          "section": "Fix",
+          "score": 0.24366580110027847
+        },
+        {
+          "doc": "hardware-peripherals",
+          "section": "Checks",
+          "score": 0.2272874911473246
+        },
+        {
+          "doc": "outlook",
+          "section": "Symptoms",
+          "score": 0.1691950201680445
+        },
+        {
+          "doc": "software-install",
+          "section": "Fix",
+          "score": 0.1478751069191146
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Fix",
+          "score": 0.13782152095534306
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-036",
+      "family": "CHAT",
+      "expected": null,
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": null,
+      "right_score": null,
+      "best_wrong_score": 0.2176666755198621,
+      "ranked": [
+        {
+          "doc": "sso-mfa",
+          "section": "When to escalate",
+          "score": 0.2176666755198621
+        },
+        {
+          "doc": "disk-encryption",
+          "section": "Fix",
+          "score": 0.16201144797233744
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Known causes",
+          "score": 0.16140461788383692
+        },
+        {
+          "doc": "wifi",
+          "section": "Fix",
+          "score": 0.15313904754745788
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Fix",
+          "score": 0.1509640877946715
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-037",
+      "family": "CHAT",
+      "expected": "account-lockout",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.4504078711397539,
+      "best_wrong_score": 0.3845500026759427,
+      "ranked": [
+        {
+          "doc": "account-lockout",
+          "section": "Fix",
+          "score": 0.4504078711397539
+        },
+        {
+          "doc": "disk-encryption",
+          "section": "Symptoms",
+          "score": 0.3845500026759427
+        },
+        {
+          "doc": "laptop-performance",
+          "section": "Symptoms",
+          "score": 0.37895627705664225
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Fix",
+          "score": 0.28571656053493555
+        },
+        {
+          "doc": "software-install",
+          "section": "When to escalate",
+          "score": 0.24615381337676678
+        }
+      ],
+      "also": [
+        {
+          "doc": "sec-04-account-lockout",
+          "kind": "policy",
+          "section": null,
+          "score": 0.40676257414139694
+        }
+      ]
+    },
+    {
+      "id": "FD-038",
+      "family": "CHAT",
+      "expected": "account-lockout",
+      "top": "account-lockout",
+      "score": 0.5889572501551273,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.5889572501551273,
+      "best_wrong_score": 0.3886747839763587,
+      "ranked": [
+        {
+          "doc": "account-lockout",
+          "section": "When to escalate",
+          "score": 0.5889572501551273
+        },
+        {
+          "doc": "sso-mfa",
+          "section": "Fix",
+          "score": 0.3886747839763587
+        },
+        {
+          "doc": "disk-encryption",
+          "section": "Fix",
+          "score": 0.3205115936403836
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Fix",
+          "score": 0.3175238855358834
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Fix",
+          "score": 0.31117326131264045
+        }
+      ],
+      "also": [
+        {
+          "doc": "sec-04-account-lockout",
+          "kind": "policy",
+          "section": null,
+          "score": 0.49091760625369685
+        }
+      ]
+    },
+    {
+      "id": "FD-039",
+      "family": "CHAT",
+      "expected": "sso-mfa",
+      "top": null,
+      "score": null,
+      "hit": false,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.4449622016908053,
+      "best_wrong_score": 0.34522169995504065,
+      "ranked": [
+        {
+          "doc": "sso-mfa",
+          "section": "Fix",
+          "score": 0.4449622016908053
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Fix",
+          "score": 0.34522169995504065
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Fix",
+          "score": 0.29049463818381605
+        },
+        {
+          "doc": "outlook",
+          "section": "Fix",
+          "score": 0.2489627087159128
+        },
+        {
+          "doc": "vpn-access",
+          "section": "Checks",
+          "score": 0.2359585006239279
+        }
+      ],
+      "also": []
+    },
+    {
+      "id": "FD-040",
+      "family": "CHAT",
+      "expected": "software-install",
+      "top": "software-install",
+      "score": 0.4399211624211745,
+      "hit": true,
+      "false_match": false,
+      "rank": 1,
+      "right_score": 0.4399211624211745,
+      "best_wrong_score": 0.26297900135357466,
+      "ranked": [
+        {
+          "doc": "software-install",
+          "section": "Error codes",
+          "score": 0.4399211624211745
+        },
+        {
+          "doc": "teams",
+          "section": "When to escalate",
+          "score": 0.26297900135357466
+        },
+        {
+          "doc": "account-lockout",
+          "section": "Fix",
+          "score": 0.23885667819207415
+        },
+        {
+          "doc": "printing",
+          "section": "Fix",
+          "score": 0.21415720042692687
+        },
+        {
+          "doc": "device-compliance",
+          "section": "Error codes",
+          "score": 0.20668975380888419
+        }
+      ],
+      "also": [
+        {
+          "doc": "sec-07-software-and-admin-rights",
+          "kind": "policy",
+          "section": null,
+          "score": 0.4314925491815623
+        }
+      ]
+    }
+  ]
+}

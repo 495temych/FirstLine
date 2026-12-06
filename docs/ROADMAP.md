@@ -1,17 +1,18 @@
 # Roadmap
 
-FirstLine gives every IT ticket a correct first pass before a technician touches it: **proven with evals, enforced in code, traced end to end, and running on Azure.** CorpLabs AG, a fictional company in Zürich, is the client.
+FirstLine gives every IT ticket a correct first pass before a technician touches it, and gets better from what its engineers teach it: **proven with evals, enforced in code, taught by people, traced end to end, and running on Azure.** CorpLabs AG, a fictional company in Zürich, is the client.
 
 It's a portfolio project for Swiss employers, and the story is the method, not the domain: someone who worked in L1 support shows how they now put AI into a business process. IT tickets are the example. The same steps would carry over to invoices, claims or HR requests.
 
-## The four promises
+## The five promises
 
 Every commit makes one of these visible in the demo. They're the questions a client asks before buying AI.
 
 | Promise | The client's question | What the demo shows | Tools |
 |---|---|---|---|
-| **Proven** | Is it better than what we have, and what does it cost? | The Scoreboard: the agent against two free yardsticks, in CHF, with margins of error | Evals in code, Langfuse experiments |
+| **Proven** | Is it better than what we have, and what does it cost? | Evaluation: each workload's pick on held-out tickets, in CHF, with margins of error, and every model ranked by a rule written before the runs | Evals in code, Langfuse experiments |
 | **Safe** | Can it do something dangerous? | The agent proposes, code enforces, and a person approves. A risky unlock is blocked even when the model asks for it | LangGraph gates, rules in code, Content Safety |
+| **Taught** | Does it get better, and who decides what it learns? | Lars corrects a decision, the change he approves passes the release gate, and a family climbs toward self-service | The knowledge base as a wiki, the release gate, the family ladder |
 | **Observable** | Can we see why it decided? | Any decision opens as a trace: what it read, checked, proposed and what a person did | Langfuse |
 | **Shippable** | Can it run in our cloud, within budget? | A live URL on Azure, with no keys in the app and a token budget at the gateway | Container Apps, Key Vault, managed identity, API Management, Microsoft Foundry |
 
@@ -19,25 +20,28 @@ Every commit makes one of these visible in the demo. They're the questions a cli
 
 ## Two modes
 
-- **The Assistant** is the front door. An employee describes a problem and gets an answer while they wait. Routine fixes need their confirmation, and anything touching access or security becomes a ticket.
-- **The Queue** is the core. A technician's morning batch, pre-triaged by an agent that investigates with read-only tools. The technician approves, corrects or rejects each decision, with its evidence beside it.
+- **The Queue** is where the agent earns trust. A morning batch, pre-triaged overnight by an agent that investigates with read-only tools. An engineer approves, corrects or rejects each decision with its evidence beside it, and a correction teaches the knowledge base.
+- **The Assistant** is the front door. An employee describes a problem and gets an answer while they wait. It closes alone only what its record allows, routine fixes need the employee's confirmation, and anything touching access or security becomes a ticket.
+
+`docs/SPEC.md`, "How it gets better", says how the two connect: internal first, engineers teach, and autonomy is earned by family.
 
 ## The method
 
-The demo walks through six steps, each with proof in this repository.
+The demo walks through seven steps, each with proof in this repository.
 
 1. **Frame the money.** Minutes saved, review time, mistake costs and break-even, in francs.
-2. **Define the exam.** Labelled tickets, a held-out set opened once, and two free yardsticks to beat.
+2. **Define the exam.** Labelled tickets, held-out sets opened once a sprint, and mistakes priced in CHF.
 3. **Build the baseline.** One model call with a structured decision, before anything clever.
 4. **Enforce rules in code.** The model proposes. Code and people decide what runs.
 5. **Experiment.** Change one thing, measure it against cost and noise, and write down the decision.
-6. **Ship and watch.** Trace every decision, cap the spend, and hand it over.
+6. **Teach and shift left.** Engineers' corrections become knowledge through the release gate, and each family moves toward self-service when its record earns it.
+7. **Ship and watch.** Trace every decision, cap the spend, and hand it over.
 
 ## The dataset is a means, not the subject
 
 The 745 synthetic incidents give us knowledge, an exam and recorded check results. The labels are frozen: drafted by rules from each incident's root cause, with the owner's seven decisions and the two causes the agent disputed most reviewed by hand. We don't dig further into the data's quirks. The README says plainly that the tickets are synthetic and the labels approximate.
 
-We tune on the development tickets, as a support team learns from its own history. Rigor goes where a reader would notice it: margins of error, the yardsticks and mistakes priced in CHF. The held-out sets are one check at the end, mentioned once on the Scoreboard rather than beside every number.
+We tune on the development tickets, as a support team learns from its own history. Rigor goes where a reader would notice it: margins of error, run-to-run spread and mistakes priced in CHF. The held-out sets are one check at the end of each sprint, shown once in Evaluation rather than beside every number.
 
 ## The three sprints
 
@@ -46,8 +50,8 @@ Each sprint is one phase of `docs/FRAMEWORK.md`, the reusable framework this roa
 | Sprint | Phase | Question it answers | Where it runs | Done when |
 |---|---|---|---|---|
 | 1. Prove it | Feasibility: the use case, the money, the data, the core, the budget, and the design and model | Is triage worth automating, with which design and model, at what cost? | Your Mac, with model APIs | A go decision, with the chosen design and model and the cost per ticket |
-| 2. Make it a system | Integrate and extend: traces, a system of record, search, MCP tools, a conversation, and the dashboard | Can it run a whole queue, observed, durable and usable? | Your Mac, with Langfuse, Qdrant and Supabase | The Queue works end to end, every ticket traced, with measured review times |
-| 3. Deliver it | Production: security, the cloud, cost control and handover | Could a client run it safely in their own cloud? | Microsoft Azure | A hosted demo, a handover pack and a 3-minute video |
+| 2. Make it a system | Integrate and extend: traces, a system of record, search, MCP tools, the dashboard, and the teaching loop | Can it run a whole queue, observed and durable, and does it get better from its engineers? | Your Mac, with Langfuse, Qdrant and Supabase | The Queue works end to end, every ticket traced, and one taught change has shipped through the release gate |
+| 3. Deliver it | Production: security, the cloud, cost control and handover | Could a client run it safely in their own cloud? | Microsoft Azure, and a static demo on Cloudflare Pages | A hosted demo, a handover pack and a short video |
 
 ### What each service is for
 
@@ -91,7 +95,13 @@ The owner pays for every call, so `docs/PROCESS.md` sets the rules: ask before a
 | 7c | ✅ **The Assistant as a conversation.** *(Built before 7b, by the owner's choice on 12 November.)* The Assistant becomes a chat: the request, a live checklist of the agent's steps, and the decision and its gate as cards in the thread. It runs the loop, while the Queue and evaluations stay on one call until 7b measures it | Watch the agent search, look up the requester and run a check, step by step, before it proposes anything |
 | 7d | ✅ **A work tool's look.** *(By the owner's choice on 12 November, before 7b.)* Every page gets one frame: a sidebar, a top bar and a page header with its one-sentence answer. The Assistant becomes a chat with the message box at the bottom and the ticket's details on the right, the Queue a Jira-style board and Tickets a list. A new `docs/BRAND.md` sets the system | The same product, but it looks like the tool a service desk would use, and the agent's work is the first thing you see |
 | 7b | ✅ **Investigate, measured.** The loop writes a full handover and cites its evidence, and runs against today's one call on the samples, with the default model and two others, by a rule written before the run | What investigating adds, for what extra cost, on one chart |
-| 8 | **Benchmark.** Ten light models, Claude, OpenAI and open-weight, on the full development, unseen and rules sets. Ranked by net saving per ticket, with the Pareto front drawn | Net saving against cost per ticket, with the front, on the Scoreboard, and a written choice |
+| 8 ✅ | **Benchmark.** Ten light models, Claude, OpenAI and open-weight, on the full development, unseen and rules sets. Ranked by net saving per ticket, with the Pareto front drawn | Net saving against cost per ticket, with the front, on the Scoreboard, and a written choice |
+| 8b ✅ | **Two workloads.** *(By the owner's choice on 16 November.)* The Queue runs overnight on the owner's PC and the Assistant in real time on a hosted model, each with its own benchmark and rule, and Money leads with what the Assistant closes | Switch Models between the two jobs, and move the automation rate on Money |
+| 8c ✅ | **The demo's shape.** *(By the owner's choice on 17 November, after studying two vendor demos.)* `docs/DEMO.md` sets the principles. Seven views in three groups, Try it, Results and Inside, with depth in tabs. The Queue draws the ticket being worked as a live route with an earned track record, the Cockpit leads with a deflection ledger and hours a month at the reader's volume, and Knowledge base and Safety are new. A five-chapter tour | Load a batch and watch a ticket walk its route, then read what it gives back, in hours and francs, at your own staff count |
+| 8d ✅ | **Start where the employee starts.** *(By the owner's choice on 17 November.)* The app opens on the Assistant. A ticket it can't close lands on the Queue's board, marked as the Assistant's, with its handover, and a technician confirms, reroutes or returns it. The Cockpit becomes the Business case: the use case in three steps, a chart of the year's saving beside every input, and 1.5 tickets a person a month by default | Ask the Assistant something it can't fix, confirm the ticket, follow it to the Queue and confirm it as the technician; then drag a slider on the Business case and watch the line move |
+| 8e ✅ | **Two business cases.** *(By the owner's choice on 17 November.)* The Business case splits into a tab for the Assistant and one for the Queue, each with its own figures, inputs and chart, says the tickets are synthetic and the case conservative, and keeps the evaluation's detail behind the method | Open "In the Queue" and watch its own line move, with the Assistant's figures untouched |
+| 8f ✅ | **Fewer inputs, plainer names.** *(By the owner's choice on 17 November.)* Each business case asks only what a reader knows: staff (10 to 1,000), tickets a person a month and an hourly cost, plus the share closed for the Assistant, and minutes by hand and a review's minutes for the Queue, whose chart turns on minutes by hand. Results becomes "Is it worth it?", and Evidence becomes Evaluation, with Accuracy, Models and Retrieval | Open "In the Queue", drag "A first pass by hand takes" and watch it cross break-even |
+| 8g ✅ | **Evaluation by workload.** *(By the owner's choice on 17 November.)* Evidence becomes Evaluation, with Decision accuracy, Models and Retrieval, one workload switch, a statement opening each tab, and across runs before one run; the yardsticks are retired and Inside becomes "How does it work?" | Switch Evaluation to the Assistant and watch Decision accuracy and Models follow, with no classifier anywhere; on Decision accuracy, pick a run by set, model and design, read what its decisions were worth and which causes clear the bar; open Start here and follow the claim through the views |
 | 9 ✅ | **The business case.** "Is it worth it?" in CHF: projected from the evaluations, observed from the Queue's reviews, and how it moves if the assumptions are wrong. *(Built in Sprint 2 as its commit 8, and moved here, because the budget is a feasibility question)* | Change the minutes by hand and watch the saving and break-even move |
 
 ### Success criteria
@@ -158,7 +168,22 @@ The number after each one is the commit that meets it.
 - [x] (8) Every model but GPT-6.1 Terra runs on all of `dev`, `unseen_dev` and `rules`, 206 tickets, for about CHF 1 in all, after the owner's go-ahead. Haiku 4.5's saved runs are re-scored, not re-run. Terra, the dearest, runs on the sample first, and in full only if it lands on the front.
 - [x] (8) Models are ranked by net saving per ticket from `backend/economics.py`, so a security mistake weighs what it costs. `uv run -m backend.benchmark` computes the Pareto front of net saving against cost per ticket, and against median time, and marks each model on it or beaten. The two yardsticks sit beside them as the bar to clear, off the front. Balanced accuracy shows whether a model just escalates everything.
 - [x] (8) The rule is written before the runs: the cheapest model on the front whose net saving is within the margin of the best, with no security mistake on the rules set. The choice is in `docs/DECISIONS.md`, becomes the default model, and How it works shows it as the model's reason. *(The result is recorded. The rule picks Qwen 3.7 Flash, whose invalid answers and unconfirmed region the rule didn't cover, so the default waited for the owner. On 10 November the owner chose Gemini 3.1 Flash-Lite.)*
-- [ ] (8) The held-out sets run once, at sprint review, with the chosen design and model.
+- [x] (8) The held-out sets run once, at sprint review, with the chosen design and model. *(26 November 2026, after both rules gained gates for safety on every set, readable decisions, region and unfamiliar problems: Gemini 3.1 Flash-Lite in the Assistant and Qwen3 8B in the Queue, in `docs/DECISIONS.md`.)*
+- [x] (8b) `uv run -m evals --mode assistant` runs a set with the Assistant's loop and rules, keeps the mode in the run and its id, and scores a sensitive fix turned into a ticket as right but not closed. Queue views never read an Assistant run.
+- [x] (8b) The Assistant's rule is written before its runs, with a 15-second p90 limit, and Gemini 3.1 Flash-Lite and Claude Haiku 5.5 run it on all 206 practice tickets, for CHF 0.69.
+- [x] (8b) The Models view has a tab for each workload, and Money leads with the automation rate as its slider, with the Queue's layers below at 90% caught.
+- [x] (8c) `docs/DEMO.md` holds seven principles that carry to other projects, and how FirstLine applies each.
+- [x] (8c) The sidebar has seven views in Try it, Results and Inside. Models, Evaluations and Retrieval are tabs of Evidence, Workflow and Harness of How it works, and Tickets of Knowledge base. Each tab has its own link, and old links open where their view moved.
+- [x] (8c) The Queue draws the ticket being worked as a route that lights up step by step, from `on_step` in `run_triage`, with what each step found and a narration beside it. Its confidence is the track record on that cause from the newest full development run, not a score the model reports.
+- [x] (8c) The Cockpit, now the Business case, opens with the deflection rate and the ledger of every way a conversation ended, and turns the saving into hours a month and CHF a year from staff and tickets a person a month, both inputs. The method sits behind one click.
+- [x] (8c) Knowledge base lists each playbook's causes and where each leads, and the families with none. Safety reads the rule table from `docs/STATUS.md`, shows the rules set, accuracy by department and office, and the legal duties, with the two not met yet.
+- [x] (8c) A five-chapter tour can be skipped, resumed and started again, and `?tour=1` opens it.
+- [x] (8d) The app opens on the Assistant, and the tour runs Assistant, Queue, Business case, Evaluation, Safety.
+- [x] (8d) A ticket the employee confirms in the Assistant waits on the Queue's board with the Assistant's decision and handover; approving it opens no second ticket, and it stays out of the batch's figures. Tested in the API, the board, the dashboard and the browser.
+- [x] (8g) Evaluation has Decision accuracy, Models and Retrieval, a shared workload switch, a statement per tab, three set cards (everyday, no playbook and policy traps) before one run picked by set, model and design, a utility matrix beside the confusion matrix with the bar to automate it implies, and no yardsticks.
+- [x] (8f) Each case asks only what a reader knows and says what it holds fixed; the group is "Is it worth it?", and Evaluation has Accuracy, Models and Retrieval.
+- [x] (8e) The Business case has a tab per use case, the Assistant and the Queue, each with its own inputs, and a note that the data is synthetic and hand-labelled.
+- [x] (8d) The Business case tells the use case at the reader's numbers, draws the year's net saving against the share closed beside every input, explains each input in a line, and defaults to 1.5 tickets a person a month.
 
 **API and dashboard (`backend/`, `dashboard/`)**
 
@@ -195,7 +220,7 @@ The number after each one is the commit that meets it.
 **Checks and CI**
 
 - [ ] (all) `uv run poe check` passes on every commit, with the coverage thresholds unchanged and no API key.
-- [ ] (all) New dependencies are in `docs/TECH_STACK.md` in the commit that adds them. Commit 8 adds `langchain-openai` and needs `OPENROUTER_API_KEY`. Local models through Ollama and a shorter prompt are later experiments, not part of it.
+- [ ] (all) New dependencies are in `docs/TECH_STACK.md` in the commit that adds them. Commit 8 adds `langchain-openai` and needs `OPENROUTER_API_KEY`. A local model through Ollama was measured afterwards, on 16 November, as plan C (`docs/DECISIONS.md`). A shorter prompt is a later experiment.
 
 ## Sprint 2: make it a system
 
@@ -212,9 +237,15 @@ The number after each one is the commit that meets it.
 | 7 | **Retrieval.** A page of the core retrieval measures, how sure each match is, and a search anyone can try | Type a request and watch which playbook it finds, and how strongly | RAG evaluation |
 | 5 | ✅ **Durable and gated.** Retries, no repeated actions, spending limits per batch, and a release gate: a change ships only if its Langfuse experiment passes | Kill a batch mid-run and it carries on without doing anything twice. A worse change is refused | Idempotency, `RetryPolicy`, evals as a release gate |
 | 9 ✅ | **Three groups.** The tabs regroup into Try it (Queue, Assistant), Is it worth it? (Money, Models) and How it works (Workflow, Harness, Knowledge base, Retrieval, Tickets, Evaluations), each view with its own link, and each group opens with what its views show | Send someone a link straight to a playbook or a model's run | Explain the system in layers |
-| 10 | **Knowledge base.** A tab to explore what the agent knows: a cause map from each playbook's causes to the path, fix or queue they lead to, the policies that override them, the families with no playbook, and how the agent does on each | Click a cause and see the fix it allows, its risk tier, and how often the agent gets it right | Make the knowledge, not just the answer, inspectable |
+| 10 🟡 | **The wiki.** The knowledge base as the engineers' wiki: the families weakest first, each article by section with its owner, review date and how often each section was used, each cause with the path it leads to, and the families with no article listed as gaps | Open the gaps: certificate expiry, escalated 28 of 28 times but never to the right team, is the next article to write | Make the knowledge, not just the answer, inspectable and owned |
 | 11 ✅ | **The harness.** A tab that draws what surrounds the model on one ticket: what it reads, the one tool it can call to decide, the form it fills, the limits it runs under, and the checks code makes on its answer. The fixes it proposes stay on Workflow | Pick a ticket and see exactly what the model read and what it answered | Agents need a harness: instructions, tools, limits and checks |
-| 12 | **A conversation, with MCP.** The lookup tools from Sprint 1's commit 7 move behind FirstLine's own read-only MCP server. The Assistant asks the requester when something essential is missing, and a technician can question a decision in the Queue | An employee is asked which laptop, and the answer changes the fix. A technician asks "why not escalate?" and gets the evidence | MCP, multi-turn agents, the human in the loop |
+| 12 | **MCP.** The lookup tools from Sprint 1's commit 7 move behind FirstLine's own read-only MCP server | The same loop finds its tools through MCP, and none of them can change anything | MCP, least privilege |
+| 13 | **Teach.** In the Queue, a correction carries its reason, the agent drafts the knowledge base change it implies, Lars edits and approves it, and the release gate runs before and after | Lars corrects one certificate ticket, approves a routing article, and the gate shows the unfamiliar-problem set going to the right team | Human feedback, evals as a release gate |
+| 14 | **The family ladder.** Each family's rung from its record in the Queue, by the bar in `docs/BUSINESS_GOAL.md`, and the Assistant closes alone only families that have climbed | Device compliance climbs, a family that slips drops a rung, and the Assistant hands its tickets to Lars | Earned autonomy, shift left |
+| 15 | **The ROI Calculator, and slides.** The Business case becomes the ROI Calculator: one desk, from the Assistant through the Queue, valued on both sides, the employees' time and the desk's hours, against what FirstLine costs, with the return per franc as its headline and a value–irritant matrix by kind of problem. It reads no evaluation, and its ledger moves to Evaluation. The idea shows the desk before and after in minutes and quality, with no francs. Both read as slides: a kicker, a headline with its number, a few figures and a basis band | A manager puts in their desk and reads "CHF 4 back for every franc", then sees certificate expiry is a cause to remove, not a ticket to route | Value on both sides, the irritant matrix, best service is no service |
+| 16 | **Trade-offs.** Evaluation and Models become a place to weigh them: what each kind of mistake costs, the hourly rate and the Assistant's time limit are controls, and the front, each model's net value and the rule's pick move with them, recomputed from saved decisions | Raise what a wrong team costs and watch the Queue's pick change; tighten the time limit and watch the Assistant's | Optimise against the business's own weights |
+| 18 | **Slides everywhere.** Evaluation, Models, the wiki and Safety follow the same slide pattern as The idea and the ROI Calculator, so the whole demo reads as one deck | Scroll any view and read its story from its headlines alone | Storytelling with data |
+| 17 | **A ticket on request.** In the Assistant, the employee can ask for a ticket at any point, filled in from the conversation, with what was already looked up | Mia skips the chat and confirms a ticket that already says what's wrong | Never trap the user in a bot |
 
 The Queue's first version is in: batches, live states, review with measured time, traces in the UI and the value in CHF. Since commit 3a it keeps its record in Supabase and survives a restart. The agent doesn't investigate yet.
 
@@ -238,7 +269,7 @@ The number after each one is the commit that meets it. The Queue's investigation
 - [x] (2) Knowledge base sections are searched in Qdrant Cloud, with the same results as the NumPy search on all 206 practice tickets, so the retrieval scores are unchanged.
 - [x] (2) Search refuses an index built from another knowledge base or embedding model, and `uv run -m agent.index` rebuilds it for free. Tests use an in-memory index with no server.
 - [ ] (2) Keyword search runs beside search by meaning in the same query. An error code or a bare title such as `T-012` finds its playbook first, checked by a test.
-- [ ] (2) The retrieval score shows the meaning-only and hybrid results beside each other. Hit rate on development stays at its floor or above, and false matches on unseen families don't rise.
+- [ ] (2) The retrieval score shows the meaning-only and hybrid results beside each other. Hit rate on development stays at its floor or above, and false matches on unseen families don't rise. Measured offline on 19 November 2026: false matches rose, so hybrid isn't adopted yet (`docs/DECISIONS.md`).
 - [ ] (2) Past incidents from the knowledge base split are a second collection, `incidents`, with their resolutions. A test proves no development or held-out ticket is in it.
 
 **System of record: Supabase (`backend/`, `supabase/`)**
@@ -286,16 +317,15 @@ The number after each one is the commit that meets it. The Queue's investigation
 - [x] (9) Each group opened with its question and two or three findings. The owner found them hard to read and not needed, so they were removed; each view now opens with its own answer.
 - [x] (9) Tabs that aren't built yet, such as Knowledge base before commit 10, don't appear.
 
-**Knowledge base (`backend/`, `dashboard/`)**
+**The wiki (`backend/`, `dashboard/`, `data/kb/`)**
 
-- [ ] (10) `GET /api/kb` builds the knowledge base view from the code and data, with no model calls: the playbooks, policies and references in `data/kb/`, each playbook's known causes from `data/evals/causes.json`, the path, fix or queue each cause leads to, the tools' risk tiers and owners from `agent/tool_schemas.py`, the policies' rules and where code enforces them, and the knowledge base version and the index it was built into.
-- [ ] (10) It opens with one sentence on what the agent knows, counted from the data: playbooks, policies, references, causes, fixes and queues.
-- [ ] (10) A cause map draws each playbook as a line and each known cause as a station, coloured by its path, with the fix or queue at its end and a policy that overrides it marked on the line. The families with no playbook are dashed lines that always escalate. It has a text equivalent for screen readers, and becomes a list at phone width.
-- [ ] (10) Selecting a playbook opens its reader: its sections as the chunks search uses, each with how often it's the best match for development tickets and its top score, and every fix it names with its risk tier and owner.
-- [ ] (10) Each playbook shows how the agent does on its family in the latest saved run: right in full with n and margin, and its mistakes in CHF, so weak playbooks stand out.
-- [ ] (10) Each policy lists what it forces and the code that enforces it.
-- [ ] (10) Find highlights matching causes and sections in the browser, for free, and links to the Retrieval tab's ranked search.
-- [ ] (10) A test fails if a playbook, cause, policy or fix in the data has no place on the map.
+- [ ] (10) `GET /api/knowledge` builds the view from the code and data, with no model calls: the articles in `data/kb/` with their owner and last-reviewed date, each playbook's causes from `data/evals/causes.json` and the path, fix or queue each leads to, the tools' risk tiers, the policies and the code that enforces them, and the knowledge base version. *(Built on 2 December 2026 without the tools' risk tiers, the enforcing code or the version, which Safety and Retrieval show today.)*
+- [x] (10) It opens with one sentence on what the agent knows and where it has gaps, counted from the data.
+- [x] (10) Each article shows its record on its family in the newest full development run of the Queue's pick, as a plain count such as "9 of 10 right", with a link to Evaluation for the rest. Families are listed weakest first, so weak articles stand out. Held-out tickets never appear.
+- [x] (10) Each article opens by section, as written, and each section says how often it was used in that run: matched by search, a check run, a cause cited.
+- [x] (10) Families with no article are listed as gaps, with how the agent does on them, so the next article to write is obvious.
+- [x] (10) It replaces the Guides tab in Knowledge base, keeps every playbook, policy and reference readable in full, and fits a phone.
+- [x] (10) A test fails if a playbook, cause, policy or fix in the data has no place in the view.
 
 **The harness (`backend/`, `dashboard/`)**
 
@@ -305,13 +335,50 @@ The number after each one is the commit that meets it. The Queue's investigation
 - [x] (11) Picking a development ticket shows what the model read, its search results with scores, and what the default model decided in its latest saved run, for free.
 - [x] (11) A test fails when a decision field or a check has no explanation, and the schematic has a text equivalent. It passes the checklist in `docs/EXPLAINABILITY.md`.
 
-**A conversation, with MCP (`agent/`, `backend/`, `dashboard/`, `evals/`)**
+**MCP (`agent/`)**
 
 - [ ] (12) FirstLine's own MCP server serves the four lookup tools and has no tool that changes anything. The loop discovers them through MCP, and tests run the server in memory.
-- [ ] (12) The Assistant can pause to ask the requester one question when something essential is missing, through the same pause and resume as the human gates, and the conversation is kept in the checkpoints. The Queue never asks: it escalates and says what's missing.
-- [ ] (12) In the Queue, a technician can ask about a decision. The agent answers from the trace and the same read-only tools, and can't change the decision.
-- [ ] (12) A simulated requester, a model that knows the ticket's hidden facts, answers the Assistant's questions in evaluations. Labels say when asking was right, and asking too often counts against it. Its cost is stated and agreed before it runs.
-- [ ] (12) The Harness view draws the loop and the conversation, from the code.
+- [x] (12) The agent › Internals draws the loop beside the single call, per workload, from the code. The Harness tab was retired on 19 November 2026.
+
+**Teach (`backend/`, `dashboard/`, `evals/`)**
+
+- [ ] (13) A correction in the Queue needs a reason, and the reason is kept with the review.
+- [ ] (13) From a correction, the agent drafts one knowledge base change as a diff to `data/kb/`: a new article, a routing line or a playbook step, naming the ticket that taught it. It never writes to `data/kb/` itself.
+- [ ] (13) Lars sees the draft beside the ticket, edits it, and approves or discards it. An approved change runs `uv run -m evals.gate` on the development samples, free on the owner's PC, and the result sits beside the draft: before and after, by family.
+- [ ] (13) A change ships only if the gate passes, and the knowledge base version in every later run says which changes it holds. A refused change stays as a draft with the reason.
+- [ ] (13) The certificate family is the first case: one routing article, measured on `unseen_dev` before and after. The held-out sets aren't run again until the next sprint review.
+- [ ] (13) Tests with a stub model: a correction makes a draft, nothing reaches `data/kb/` without approval, and a change the gate refuses doesn't ship.
+
+**The family ladder (`backend/`, `agent/`, `dashboard/`)**
+
+- [ ] (14) Each family's rung is computed from its reviewed Queue tickets by the bar in `docs/BUSINESS_GOAL.md`, never stored, so it can't drift from the record. Until real reviews exist, the newest full run of the Queue's pick stands in, and the view says so.
+- [ ] (14) The Assistant closes alone only families on rung 2 or above. Any other family becomes a ticket with its handover, and the employee is told why.
+- [ ] (14) A view shows every family's rung, its record against the bar, and what would move it up or down. SEC-04 and identity fixes are marked as never climbing.
+- [ ] (14) Tests: a family that passes the bar climbs, one that slips drops, and a family below rung 2 never closes in the Assistant.
+
+**The ROI Calculator, and slides (`backend/`, `dashboard/`)**
+
+- [ ] (15) The Business case is renamed the ROI Calculator, and an old link to it still opens. It reads no saved run: `GET /api/roi` serves the defaults, the fixed assumptions with their sources, and the ticket volume by kind of problem from the imported tickets. A test fails if it reads `data/evals/runs/`.
+- [ ] (15) It is one desk, not two cases: every ticket starts in the Assistant, which closes a share; the rest reach the Queue with a handover, where a share of proposals is approved unchanged. Each outcome saves the minutes `evals/utility.py` sets, for the technician and the employee, so the calculator and Evaluation value a ticket the same way.
+- [ ] (15) Value sits on two sides, each as a bar split into its parts with the sum under each part: the employees' time given back, and the desk's hours released. Against them sits what FirstLine costs: models and hosting, review minutes, the engineers' teaching time and the integration spread over three years.
+- [ ] (15) It opens on the return per franc, "CorpLabs gets CHF X back for every franc FirstLine costs", with value created, total cost, net value and hours a month given back under it.
+- [ ] (15) A value–irritant matrix sorts the kinds of problem into eliminate, automate, simplify and increase, with each kind's yearly cost today on both sides. Eliminate means remove the cause: the page says what removing it saves, and that no agent beats it.
+- [ ] (15) The reader moves staff, tickets a person a month, both hourly rates, the share the Assistant closes and the share approved, and every figure follows. The rest is held fixed and said so in the basis band.
+- [ ] (15) The deflection ledger moves to Evaluation's Assistant side, worked out from the Assistant pick's run on the front-door tickets.
+- [ ] (15) The idea shows the desk before and after for Mia and for Lars in minutes and quality, and the four quadrants, with no CHF on the page.
+- [ ] (15) Both pages read as slides: each section has a kicker, a headline that makes one claim with its number, at most four figures or one visual, and a basis band that names what it stands on. They fit a phone.
+
+**Trade-offs (`backend/`, `dashboard/`)**
+
+- [ ] (16) Evaluation and Models share controls: the cost of each kind of mistake, the hourly rate, and, for the Assistant, the time limit. Defaults are today's values, and a reset returns them.
+- [ ] (16) Moving a control recomputes each model's net value, the front and the rule's pick from the saved per-ticket decisions, in the browser or through one API call, with no model call. The scoring is the same code `backend/economics.py` uses, and a test checks the two agree at the defaults.
+- [ ] (16) The page says in one sentence what the pick is at the current controls and what it would take to change it, such as "Qwen3 8B stays the pick until a wrong team costs more than CHF 12".
+- [ ] (16) The gates aren't controls: a security mistake, unreadable decisions and the region rule hold whatever the reader sets.
+
+**A ticket on request (`agent/`, `backend/`, `dashboard/`)**
+
+- [ ] (17) The Assistant offers "Open a ticket instead" at every step. It drafts the ticket from the conversation and any lookups already done, and the employee confirms it through the same ticket gate.
+- [ ] (17) The Queue shows such a ticket as asked for by the employee, and evaluations leave it out of the automation rate.
 
 **Durable and gated (`agent/`, `backend/`, `evals/`)**
 
@@ -333,20 +400,32 @@ The number after each one is the commit that meets it. The Queue's investigation
 
 | # | Commit | Demo moment | Course idea |
 |---|---|---|---|
-| 1 | **Guardrails.** Coded checks for personal data and keys, Content Safety Prompt Shields for hidden instructions, and a set of attack tickets | A ticket with a hidden instruction is held, and false alarms are counted | Lethal trifecta, guardrail layers |
-| 2 | **Container.** The app builds into one image, with no secrets in it | The same image runs locally | Configuration and secrets |
-| 3 | **Azure and Foundry.** Infrastructure as code, Container Apps, Key Vault, managed identity and budget alerts. Claude through Microsoft Foundry, plus one cross-vendor comparison on a sample | A hosted demo with one command to tear it down, and Claude beside another vendor's model on the same chart | Where it runs, cloud hygiene, choosing models with evidence |
-| 4 | **Gateway.** API Management in front of every model call, with rate limits and token budgets, logging first and enforcing after | A spending limit that blocks a call | Gateways, log-only then enforce |
-| 5 | **Handover and demo.** A phone layout for the Queue board, a one-page autonomy policy, a runbook, measures against the Sprint 1 baseline, a password on the demo, a replay mode so visitors cost nothing, and a 3-minute video | A client could run it without you, and a recruiter can click through it for free | Handover and adoption |
+| 1 | **Guardrails.** In layers, as below: coded checks for personal data and keys on what comes in and what goes out, Content Safety Prompt Shields for hidden instructions, a set of attack tickets, a stub-model test for each rule that instructions alone enforce today, and a line in the Assistant saying the employee is talking to an AI | A ticket with a hidden instruction is held, and false alarms are counted | Lethal trifecta, guardrail layers |
+| 2 | **Evidence.** Every saved run records a hash of the prompt and the knowledge base. Each workload's pick ran the development sample three times on 26 November 2026, so the benchmark shows noise beside its gaps. Saved runs are re-scored by department and office, with no model calls. 30 Assistant replies and handovers are labelled by hand against a short rubric. The Assistant ends with "Did this solve it?", counted apart from the offline scores | A gap between two models shown inside or outside the noise, and any score traced to the exact prompt behind it | Variance, provenance, scoring free text |
+| 3 | **Container.** The app builds into one image, with no secrets in it | The same image runs locally | Configuration and secrets |
+| 4 | **Azure and Foundry.** Infrastructure as code, Container Apps, Key Vault, managed identity and budget alerts. Claude through Microsoft Foundry, plus one cross-vendor comparison on a sample. Azure AI Search as a second search behind `agent/retrieval.py`, scored against Qdrant on the same sets: by meaning, with keywords, and with its semantic ranker. Foundry's evaluators run on one saved run, beside our scoring in code | A hosted demo with one command to tear it down, Claude beside another vendor's model on the same chart, and two search services on one retrieval chart | Where it runs, cloud hygiene, choosing models and services with evidence |
+| 5 | **Gateway.** API Management in front of every model call, with rate limits and token budgets, logging first and enforcing after. When the Assistant's model fails, it falls back to the next benchmarked model and records that it did | A spending limit that blocks a call, and an outage the employee doesn't notice | Gateways, log-only then enforce, fallbacks |
+| 6 | **Handover and demo.** A phone layout for the Queue board, a one-page autonomy policy from the family ladder, a runbook, measures against the Sprint 1 baseline, and a short video. The demo is the same dashboard built with `VITE_DEMO=1`: it reads snapshots exported from the API, replays recorded runs with their timing, labels them as recorded, and turns off anything that writes or spends. Its tour follows `docs/DEMO.md`. It's hosted free on Cloudflare Pages, deployed from `main`, and the Azure deployment stays the proof that it runs in a client's cloud | A client could run it without you, and anyone can click through the story for free | Handover and adoption |
+
+### Guardrails, by layer
+
+What each layer is for, and whether this project needs it. The legal rules behind them are in `docs/SWISS.md`.
+
+| Layer | Needed here? | How |
+|---|---|---|
+| **Hidden instructions** | Yes. Ticket text is untrusted, and the records are private | Tools only read, a person approves anything that leaves, Prompt Shields hold a suspicious ticket, and attack tickets measure it |
+| **Personal data and keys** | Yes | Redact before traces and model calls where the task allows it, and check replies for keys and other people's data |
+| **Rules the model could ignore** | Yes, by how much harm they do | Rules in code, and a stub model that tries to break each one |
+| **Scope** | Yes, it's cheap | Out-of-scope requests are refused, with one in the rules set |
+| **Harmful or abusive content** | Only in a public live mode | Content Safety on what visitors type, behind rate limits and a daily spending cap. An internal tool for staff needs no more |
+| **Telling people it's an AI** | Yes | One line in the Assistant, and the handover says which parts the model wrote |
+| **No monitoring of staff** | Yes, as a design rule | Analytics count tickets and causes, never one employee's behaviour, and the audit trail keeps a role and a pseudonym |
+| **Fairness** | A check, not a system | Accuracy by department and office from the newest development run, on the Safety view since 8c. Commit 2 adds it for every saved run, and by language once German arrives |
+| **Over-trusting the agent** | Yes | The catch rate is an assumption until the Queue's reviews measure it, and the reviewer sees the evidence beside each decision |
 
 ### The demo
 
-Three minutes, in this order:
-
-1. **Assistant (30 s).** An employee types a problem and gets an answer. A risky request is held for a technician.
-2. **Queue (60 s).** A technician's morning batch, pre-triaged. One ticket hides an instruction and is held. Code blocks a repeat lockout, even though the model proposed an unlock. The technician clears the lists in minutes.
-3. **Proof (60 s).** The Scoreboard against the yardsticks in CHF, one decision's trace in Langfuse, and the app running on Azure behind its gateway.
-4. **Where it fails (30 s).** What it still gets wrong, and what I'd test next.
+`docs/DEMO.md` holds the story and the tour: Mia asks, Lars reviews and teaches, a family climbs, and the evidence shows it's worth it and safe. One build of the dashboard serves three places: your Mac against the live API, the static demo against exported snapshots, and Azure against the live API in a client's cloud. Only the API client and the tour differ, so the demo can't drift from the product.
 
 ### Microsoft Foundry: a layer, not the architecture
 
@@ -361,9 +440,13 @@ Foundry provides the models and Content Safety. The agent, its gates and its rul
 | AgentCore Identity, IAM user | Managed identity, Entra ID and Key Vault | The app holds no cloud passwords |
 | Bedrock | Claude in Microsoft Foundry | One bill and one identity. The direct Anthropic API is plan B |
 | Bedrock Guardrails | Content Safety Prompt Shields | A managed check for hidden instructions, beside our coded checks |
+| Bedrock Knowledge Bases | Azure AI Search, measured against Qdrant | A second search behind the same interface. It replaces Qdrant only if it scores better |
+| Bedrock evaluations | Foundry's evaluators on one saved run | Checked against our scoring in code, which stays the release gate |
 | Budget alerts, teardown | Azure budgets, teardown with infrastructure as code | Budgets alert, they don't stop spending, so teardown still matters |
 
-To check before Sprint 3 starts: whether Container Apps runs in Switzerland North, the current Foundry regions and data zones for Claude, and the monthly price of an API Management v2 tier.
+Qdrant, Supabase and Langfuse are managed services we chose to move fast, not the architecture. Search sits behind one interface and Supabase is plain Postgres behind a connection string, so each can move to Azure when evidence says it should. The Azure work also covers the AI engineer certification's ground: Foundry models, AI Search, Content Safety and evaluation, each one measured in the product rather than only named.
+
+To check before Sprint 3 starts: whether Container Apps and AI Search run in Switzerland North, whether AI Search's free tier includes the semantic ranker, the current Foundry regions and data zones for Claude, and the monthly price of an API Management v2 tier.
 
 ## How the course maps to FirstLine
 
@@ -386,9 +469,9 @@ To check before Sprint 3 starts: whether Container Apps runs in Switzerland Nort
 We're leaving some things out on purpose, and each is a choice we can defend:
 
 - **Further dataset work.** The labels are frozen. More review would improve the numbers, not the method.
-- **Self-improving agents and an LLM judge.** Evals in plain code are enough to gate a release here.
-- **Ranking the families by value.** The handover names the next family to automate, from the Sprint 1 numbers.
-- **Local and open-weight models.** Claude is enough. A local model is plan C if a client won't send data to a provider.
+- **Agents that change themselves, and an LLM judge.** The agent drafts knowledge base changes, but a person approves each and the release gate decides, so nothing changes itself. Evals in plain code gate a release. The Assistant's replies are scored by hand against a rubric in Sprint 3's commit 2, and a judge comes only if it agrees with those labels.
+- **Ranking the families by value.** The family ladder decides which climb, by their record, not by a forecast.
+- **Tuning local models.** Plan C is measured once, Qwen3 8B on one PC, to show a local model can do the job. Tuning or serving local models is for a client that asks for it.
 - **Fine-tuning.** Our tickets are too few and too alike.
 - **Sub-agents and A2A.** One agent with our own tools doesn't need them. MCP serves only our own read-only tools, from Sprint 2's commit 12.
 - **Foundry Agent Service.** It would replace the gates and checkpoints we built on purpose.
@@ -406,30 +489,17 @@ data/kb/
 
 Each playbook starts with fields that code reads (`id`, `title`, `owner_team`, `last_reviewed`, `applications`, `tools`), then has the same six sections: symptoms, checks, error codes, known causes, fix, and when to escalate. `CES` and `AIT` have no playbook, so they test how the agent handles the unknown.
 
-## How the rest of the product changes
-
-| Part | Now | Target |
-|---|---|---|
-| `agent/` | The Assistant's graph | Plus `rules.py`, `queue.py` and redaction |
-| `agent/retrieval.py` | Local NumPy search | The same interface, on Qdrant |
-| `evals/` | Decision scores, yardsticks and cost guards | Plus Langfuse experiments and a release gate |
-| `backend/` | Triage and evaluation routes | Plus batch and review routes |
-| `dashboard/` | Assistant, Scoreboard, Tickets | Queue, Assistant, Scoreboard, Tickets, each ticket linked to its trace |
-| Storage | SQLite and CSV | Supabase |
-| Models | Claude's API | Claude through Microsoft Foundry, with the direct API as plan B |
-| Hosting | Your Mac | Azure Container Apps, behind API Management |
-
 ## After Sprint 3
 
-German comes next: tickets and answers in both modes. It needs a multilingual embedding model, German tickets in the evaluations, and answers in the language of the request.
+German comes next: tickets and answers in both modes. Search already reads German, with hosted multilingual embeddings since 19 November 2026. It still needs German tickets in the evaluations, and answers in the language of the request.
 
 ## How to make this a solid project
 
 Employers will spend a few minutes on this, so each point should be something they can see.
 
-1. **Lead with the method.** The README opens with the four promises and the six steps, and IT detail stays in the background.
-2. **Let numbers make the claim.** Measured accuracy, mistake cost, technician time and cost per ticket, in CHF, beside the yardsticks.
-3. **Show where it fails.** The Scoreboard shows every mistake, and the demo ends on what it still gets wrong.
+1. **Lead with the method.** The README opens with the five promises and the seven steps, and IT detail stays in the background.
+2. **Let numbers make the claim.** Measured accuracy, mistake cost, technician time and cost per ticket, in CHF, with margins of error and held-out results.
+3. **Show where it fails, and how it learns.** Evaluation shows every mistake with its trace, and the demo shows one failure taught away through the release gate.
 4. **Close rule gaps by how much harm they do.** Each safety rule needs code, plus a test where a stub model tries to break it.
 5. **Fail towards a technician.** A timeout, API error or unreadable answer becomes an escalation, never a crash or a silent fix.
 6. **Make every decision traceable.** Each ticket shows what was retrieved, proposed, overridden and confirmed.

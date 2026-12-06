@@ -102,7 +102,7 @@ def test_a_set_is_scored_saved_and_reloaded(runs):
     retrieval_score.save_run(run)
     assert retrieval_score.load_runs() == [run]
     assert run["summary"]["n"] == 129
-    assert run["threshold"] == retrieval.PLAYBOOK_THRESHOLD
+    assert run["threshold"] == retrieval.bar().threshold
     assert len(run["kb_version"]) == 8
     assert len(run["tickets"]) == 129
 
@@ -183,3 +183,12 @@ def test_the_saved_scores_are_the_before_numbers():
     saved = retrieval_score.RUNS_DIR.glob("*.json")
     sets = {json.loads(p.read_text())["set"] for p in saved}
     assert sets >= {"dev", "unseen_dev"}
+
+
+def test_chat_requests_are_scored_against_their_first_guide(runs):
+    run = retrieval_score.evaluate("front_door")
+    assert run["summary"]["n"] == 40
+    assert run["summary"]["uncovered"] == 6  # the requests that aren't IT
+    assert set(run["by_family"]) == {retrieval_score.CHAT_FAMILY}
+    assert run["by_family"]["CHAT"]["name"] == "Chat requests"
+    assert run["embedding_model"] == retrieval.embedding_model()

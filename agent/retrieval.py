@@ -5,28 +5,46 @@ winning playbook comes back whole, with any policy or reference that also matche
 
 Sections are searched in Qdrant: Qdrant Cloud when `QDRANT_URL` is set, built there
 with `uv run -m agent.index`, or an in-memory index built on first use otherwise.
+
+Text is embedded by OpenAI's `text-embedding-3-small`, which reads German as well as
+English, or by the local `all-MiniLM-L6-v2` when `EMBEDDING_MODEL` names it, as tests
+and the offline checks do. Each model spreads its scores differently, so each has its
+own match bar.
 """
 
 import hashlib
+import importlib
 import os
 import re
+from collections.abc import Sequence
 from functools import cache
 from threading import RLock
-from typing import Literal
+from typing import Literal, NamedTuple, Protocol
 
 import numpy as np
+from langchain_openai import OpenAIEmbeddings
 from qdrant_client import QdrantClient, models
-from sentence_transformers import SentenceTransformer
 
 from agent.config import KB_DIR
 
-# A playbook matches if its best section reaches PLAYBOOK_SURE, or reaches
-# PLAYBOOK_THRESHOLD and beats the next playbook by PLAYBOOK_MARGIN. Short requests
-# score low but clearly favour one playbook. docs/DECISIONS.md shows how these were set.
-PLAYBOOK_SURE = 0.52
-PLAYBOOK_THRESHOLD = 0.40
-PLAYBOOK_MARGIN = 0.15
-SUPPORT_THRESHOLD = 0.35  # a policy or reference unit must reach this
+
+class Bar(NamedTuple):
+    """A playbook matches if its best section reaches `sure`, or reaches `threshold`
+    and beats the next playbook by `margin`. A policy or reference must reach
+    `support`. docs/DECISIONS.md shows how each was set."""
+
+    sure: float
+    threshold: float
+    margin: float
+    support: float
+
+
+LOCAL_MODEL = "all-MiniLM-L6-v2"
+HOSTED_MODEL = "text-embedding-3-small"
+BARS = {
+    LOCAL_MODEL: Bar(sure=0.52, threshold=0.40, margin=0.15, support=0.35),
+    HOSTED_MODEL: Bar(sure=0.58, threshold=0.35, margin=0.06, support=0.35),
+}
 TOP_K = 2
 
 # Multi-topic references are split into one retrievable unit per `##` section.
@@ -34,7 +52,6 @@ REFERENCE_DOCS = {"company-profile"}
 # Written to match tickets, not to help answer them.
 MATCH_ONLY_SECTIONS = {"Symptoms"}
 
-EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 COLLECTION = "kb_sections"
 QDRANT_TIMEOUT_SEC = 30  # a free cluster can take a while to wake up
 
@@ -42,9 +59,64 @@ MIN_LINE_CHARS = 25  # shorter lines are headers or blank rows
 MIN_LINE_SCORE = 0.25  # weaker lines are not worth highlighting
 
 
+def embedding_model() -> str:
+    """The model that embeds text: hosted unless `EMBEDDING_MODEL` names another."""
+    name = os.getenv("EMBEDDING_MODEL") or HOSTED_MODEL
+    if name not in BARS:
+        raise ValueError(f"EMBEDDING_MODEL must be one of {', '.join(BARS)}.")
+    return name
+
+
+def bar() -> Bar:
+    """The match bar for the embedding model in use."""
+    return BARS[embedding_model()]
+
+
+class Encoder(Protocol):
+    def encode(
+        self, texts: Sequence[str], normalize_embeddings: bool = True
+    ) -> np.ndarray: ...
+
+
+class HostedEncoder:
+    """OpenAI's embeddings through LangChain, with the same `encode` as a local
+    model. Each text is embedded once, so a guide's lines cost nothing the second
+    time they are highlighted."""
+
+    MAX_KEPT = 20_000
+
+    def __init__(self, name: str) -> None:
+        self._client = OpenAIEmbeddings(model=name)
+        self._kept: dict[str, np.ndarray] = {}
+
+    def encode(
+        self, texts: Sequence[str], normalize_embeddings: bool = True
+    ) -> np.ndarray:
+        missing = list(dict.fromkeys(t for t in texts if t not in self._kept))
+        if missing:
+            if len(self._kept) + len(missing) > self.MAX_KEPT:
+                self._kept.clear()
+            for text, vector in zip(
+                missing, self._client.embed_documents(missing), strict=True
+            ):
+                v = np.array(vector)
+                self._kept[text] = v / np.linalg.norm(v) if normalize_embeddings else v
+        return np.array([self._kept[t] for t in texts])
+
+
 @cache
-def _get_model() -> SentenceTransformer:
-    return SentenceTransformer(EMBEDDING_MODEL)
+def _encoder(name: str) -> Encoder:
+    if name == HOSTED_MODEL:
+        return HostedEncoder(name)
+    # Loaded only when asked for, so a deployment on hosted embeddings needs no torch.
+    local: Encoder = importlib.import_module(
+        "sentence_transformers"
+    ).SentenceTransformer(name)
+    return local
+
+
+def _get_model() -> Encoder:
+    return _encoder(embedding_model())
 
 
 def kb_version() -> str:
@@ -95,6 +167,11 @@ def _playbook_units(text: str, doc: str) -> list[dict]:
     ]
 
 
+def section_count() -> int:
+    """How many sections and documents search can return."""
+    return len(_get_units())
+
+
 @cache
 def _get_units() -> list[dict]:
     """Each unit is {"doc", "kind", "section", "text"}, and playbooks add "full"."""
@@ -114,8 +191,13 @@ def _get_units() -> list[dict]:
     return units
 
 
-@cache
 def _get_embeddings() -> np.ndarray:
+    return _embeddings(embedding_model())
+
+
+@cache
+def _embeddings(name: str) -> np.ndarray:  # one set per model
+    del name
     texts = [u["text"] for u in _get_units()]
     return _get_model().encode(texts, normalize_embeddings=True)
 
@@ -135,7 +217,7 @@ def build_index(client: QdrantClient) -> int:
             size=vectors.shape[1], distance=models.Distance.DOT
         ),
     )
-    stamp = {"kb_version": kb_version(), "model": EMBEDDING_MODEL}
+    stamp = {"kb_version": kb_version(), "model": embedding_model()}
     client.upsert(
         COLLECTION,
         points=[
@@ -161,7 +243,7 @@ def index_problem(client: QdrantClient) -> str | None:
     payload = first.payload or {}
     if payload.get("kb_version") != kb_version():
         return "the knowledge base has changed since it was built"
-    if payload.get("model") != EMBEDDING_MODEL:
+    if payload.get("model") != embedding_model():
         return "it was built with another embedding model"
     return None
 
@@ -174,9 +256,15 @@ def cloud_client() -> QdrantClient:
     )
 
 
-@cache
 def _get_index() -> QdrantClient:
-    """Qdrant Cloud if `QDRANT_URL` is set and the index is current, else in memory."""
+    return _index(embedding_model())
+
+
+@cache
+def _index(name: str) -> QdrantClient:
+    """Qdrant Cloud if `QDRANT_URL` is set and the index is current, else in memory,
+    one per embedding model."""
+    del name
     if not os.getenv("QDRANT_URL"):
         client = QdrantClient(":memory:")
         build_index(client)
@@ -215,7 +303,7 @@ def _top_lines(doc_text: str, query_vec: np.ndarray, n: int = 3) -> list[dict]:
 _opening = RLock()
 
 
-def _ready() -> tuple[SentenceTransformer, QdrantClient]:
+def _ready() -> tuple[Encoder, QdrantClient]:
     with _opening:
         return _get_model(), _get_index()
 
@@ -258,9 +346,10 @@ def why_matched(best: float, runner_up: float) -> Literal["sure", "clear"] | Non
     """Why the best playbook counts as a match: its score alone is high enough, or
     it is above the threshold and well ahead of the next. None when it isn't one.
     """
-    if best >= PLAYBOOK_SURE:
+    b = bar()
+    if best >= b.sure:
         return "sure"
-    if best >= PLAYBOOK_THRESHOLD and best - runner_up >= PLAYBOOK_MARGIN:
+    if best >= b.threshold and best - runner_up >= b.margin:
         return "clear"
     return None
 
@@ -298,7 +387,7 @@ def retrieve(query: str) -> list[dict]:
 
     for i in np.argsort(scores)[::-1]:
         unit = units[i]
-        if len(results) >= TOP_K or scores[i] < SUPPORT_THRESHOLD:
+        if len(results) >= TOP_K or scores[i] < bar().support:
             break
         if unit["kind"] == "playbook":
             continue

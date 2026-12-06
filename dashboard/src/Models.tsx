@@ -1,37 +1,40 @@
-import { useState } from "react";
 import { api } from "./api";
-import { chf, francs, percent, seconds } from "./format";
-import {
-  perThousand,
-  type Axis,
-  type Benchmark,
-  type BenchmarkEntry,
-  type BenchmarkSet,
-} from "./benchmark";
-import { ModelChart } from "./ModelChart";
+import { francs, seconds } from "./format";
+import { perThousand, type Benchmark, type BenchmarkEntry } from "./benchmark";
+import { Leaderboard } from "./Leaderboard";
+import { scoreModels } from "./modelScores";
 import { LoopCompare } from "./LoopCompare";
-import { Pills } from "./Pills";
 import { useLoad } from "./useLoad";
+import type { Workload } from "./workload";
+import { Loading } from "./motion/Loading";
 
-const setLabels: Record<BenchmarkSet, string> = {
-  dev: "Development",
-  unseen_dev: "Families with no playbook",
-  rules: "Rules set",
-};
+const onOwnPc = (e: BenchmarkEntry) => e.serving?.lab === "local";
 
-const setQuestions: Record<BenchmarkSet, string> = {
-  dev: "On the real mix of requests, what does each model save?",
-  unseen_dev:
-    "On families the knowledge base doesn't cover, does each model escalate as it should?",
-  rules:
-    "On short requests and policy traps, does each model keep to the rules?",
-};
+const fastestOf = (entries: BenchmarkEntry[]) =>
+  entries
+    .filter((e) => e.time_p50_sec !== null)
+    .sort((a, b) => (a.time_p50_sec ?? 0) - (b.time_p50_sec ?? 0))
+    .at(0);
 
-function Lede({ data }: Readonly<{ data: Benchmark }>) {
-  const dev = data.sets.dev.entries;
-  const pick = dev.find((e) => e.model === data.chosen?.model);
-  const best = dev.find((e) => e.model === data.chosen?.best);
-  if (!data.chosen) {
+const worthMostOf = (entries: BenchmarkEntry[]) =>
+  [...entries].sort((a, b) => b.net_chf - a.net_chf).at(0);
+
+const cheapestOf = (entries: BenchmarkEntry[]) =>
+  entries
+    .filter((e) => e.cost_chf !== null)
+    .sort((a, b) => (a.cost_chf ?? 0) - (b.cost_chf ?? 0))
+    .at(0);
+
+/** What a reader asks of a model once Evaluation has said which decides best:
+ * what it costs to run, how long a ticket takes, and where the data goes. */
+function Lede({
+  entries,
+  workload,
+  limit,
+}: Readonly<{ entries: BenchmarkEntry[]; workload: Workload; limit: number }>) {
+  const fastest = fastestOf(entries);
+  const cheapest = cheapestOf(entries);
+  if (!fastest || !cheapest) {
     return (
       <p className="notice">
         No model has a development run yet. Run{" "}
@@ -39,151 +42,81 @@ function Lede({ data }: Readonly<{ data: Benchmark }>) {
       </p>
     );
   }
+  const best = worthMostOf(entries);
+  if (workload === "queue" && best) {
+    return (
+      <section className="how-goal" aria-labelledby="pick">
+        <h2 id="pick">
+          {best.model === fastest.model
+            ? `On desk tickets ${best.label} is both worth the most, ${francs(best.net_chf)} a ticket net, and the fastest, at ${seconds(fastest.time_p50_sec)}.`
+            : `On desk tickets ${best.label} is worth the most, ${francs(best.net_chf)} a ticket net, and ${fastest.label} answers fastest, at ${seconds(fastest.time_p50_sec)}.`}
+        </h2>
+        <p>
+          The Queue runs overnight on the owner&apos;s own PC, where a model has
+          no token bill, so this page weighs what a ticket is worth against how
+          long it takes. How each decides is in Evaluation.
+        </p>
+      </section>
+    );
+  }
+  const own = onOwnPc(cheapest)
+    ? ", with no token bill, on the owner's own PC"
+    : "";
+  const price = `${perThousand(cheapest.cost_chf)} per 1'000 tickets${own}`;
   return (
     <section className="how-goal" aria-labelledby="pick">
       <h2 id="pick">
-        {pick
-          ? `The rule picks ${pick.label}. It saves ${francs(pick.net_chf)} a ticket, for ${perThousand(pick.cost_chf)} per 1'000 tickets.`
-          : "No model passes the rule yet."}
+        {fastest.model === cheapest.model
+          ? `On desk tickets ${fastest.label} is both the fastest, at ${seconds(fastest.time_p50_sec)} a ticket, and the cheapest, at ${price}.`
+          : `On desk tickets ${fastest.label} answers fastest, at ${seconds(fastest.time_p50_sec)} a ticket, and ${cheapest.label} costs least, at ${price}.`}
       </h2>
       <p>
-        The rule, set before the runs: {data.rule.toLowerCase()}
-        {pick && best && best.model !== pick.model && (
+        Which model decides best, and what that is worth, is in Evaluation. This
+        page is what each one costs to run, how long a ticket takes, and who
+        serves it from where.
+        {workload === "assistant" &&
+          ` The Assistant answers while the employee waits, so a model has to answer 9 in 10 tickets within ${seconds(limit)}.`}
+      </p>
+    </section>
+  );
+}
+
+/** Foundry's leaderboard on this workload's runs, and what it rests on. */
+function Board({
+  data,
+  workload,
+}: Readonly<{ data: Benchmark; workload: Workload }>) {
+  const queue = workload === "queue";
+  const rows = scoreModels(queue ? data.sets : data.assistant.sets);
+  const local = rows.find((r) => r.lab === "local");
+  return (
+    <>
+      <Leaderboard rows={rows} />
+      <p className="caption">
+        Limits: each model ran once, so its times are from one day, on this
+        machine and at the provider&apos;s load that day.{" "}
+        {queue
+          ? "Ollama can't force the decision form, nor can Qwen 3.7 Flash's only provider, so those models are only offered it, and an answer without it counts as invalid."
+          : "A model served from the US is shown for comparison, but the rule can't pick it: prompts stay in Switzerland, the EU or on our own hardware."}{" "}
+        A model with only a sample run is marked as one.
+        {local && (
           <>
             {" "}
-            {best.label} saves {francs(best.net_chf - pick.net_chf)} more a
-            ticket, within the margin, for {perThousand(best.cost_chf)} per
-            1&apos;000.
+            {local.label} runs on the owner&apos;s own PC through Ollama, so no
+            prompt leaves it and there&apos;s no per-token bill; the PC and its
+            power aren&apos;t counted, and its times are that one
+            machine&apos;s.
           </>
         )}
       </p>
-      {data.chosen.model !== data.default.model && (
-        <p>
-          The owner chose {data.default.label} as FirstLine&apos;s model
-          instead, for how it does on unseen families, its reliability and its
-          EU region.
-        </p>
-      )}
-    </section>
+    </>
   );
 }
 
-function Insights({ data }: Readonly<{ data: Benchmark }>) {
-  if (data.insights.length === 0) return null;
-  return (
-    <section className="how-section" aria-labelledby="show">
-      <h2 id="show">What the runs show</h2>
-      <dl className="insights">
-        {data.insights.map((i) => (
-          <div key={i.question}>
-            <dt>{i.question}</dt>
-            <dd>{i.answer}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
-function served(e: BenchmarkEntry) {
-  if (!e.serving) return "free, on this machine";
-  const s = e.serving;
-  const where = s.region === "unconfirmed" ? "region unconfirmed" : s.region;
-  const effort = s.effort ? `, effort ${s.effort}` : "";
-  return `${s.provider ?? s.lab}, ${where}${effort}`;
-}
-
-function Table({
-  entries,
-  chosen,
-}: Readonly<{ entries: BenchmarkEntry[]; chosen: string | null }>) {
-  return (
-    <div className="table-scroll">
-      <table className="models-table">
-        <thead>
-          <tr>
-            {[
-              "Model",
-              "Served by",
-              "Net saving per ticket",
-              "Cost per 1'000 tickets",
-              "Median, 90th percentile time",
-              "Right in full",
-              "Path, balanced",
-              "Mistakes (CHF)",
-              "Security mistakes",
-              "Invalid",
-              "Front",
-            ].map((name) => (
-              <th key={name} scope="col">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((e) => (
-            <tr
-              key={e.model}
-              className={e.kind === "yardstick" ? "quiet-row" : undefined}
-            >
-              <th scope="row">
-                {e.label}
-                {e.model === chosen && <span className="quiet"> picked</span>}
-                {e.sample && <span className="quiet"> sample</span>}
-                <br />
-                <code className="quiet">{e.source}</code>
-              </th>
-              <td>{served(e)}</td>
-              <td>
-                {francs(e.net_chf)}
-                <span className="quiet">
-                  {" "}
-                  {francs(e.net_low)} to {francs(e.net_high)}
-                </span>
-              </td>
-              <td>
-                {e.kind === "yardstick" ? "free" : perThousand(e.cost_chf)}
-              </td>
-              <td>
-                {e.kind === "yardstick"
-                  ? "n/a"
-                  : `${seconds(e.time_p50_sec)}, ${seconds(e.time_p90_sec)}`}
-              </td>
-              <td>
-                {percent(e.action_accuracy)} of {e.n}
-              </td>
-              <td>
-                {percent(e.path_accuracy)} ±{percent(e.path_margin)}
-                {e.balanced_accuracy !== null && (
-                  <span className="quiet">
-                    {" "}
-                    {percent(e.balanced_accuracy)} balanced
-                  </span>
-                )}
-              </td>
-              <td>{chf(e.mistake_cost_chf)}</td>
-              <td>{e.security_mistakes ?? "n/a"}</td>
-              <td>{e.invalid}</td>
-              <td>
-                {e.kind === "yardstick"
-                  ? "the bar"
-                  : [e.front_cost && "cost", e.front_time && "time"]
-                      .filter(Boolean)
-                      .join(", ") || "beaten"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-export function Models() {
+/** What each model costs to run, how fast it answers and where it runs, for
+ * one workload. Which decides best is Evaluation's question. */
+export function Models({ workload }: Readonly<{ workload: Workload }>) {
   const { data, error } = useLoad(api.benchmark);
-  const [set, setSet] = useState<BenchmarkSet>("dev");
-  const [axis, setAxis] = useState<Axis>("cost");
   if (error) {
     return (
       <p className="notice alert" role="alert">
@@ -191,61 +124,17 @@ export function Models() {
       </p>
     );
   }
-  if (!data) return null;
-  const entries = data.sets[set].entries;
-  const chosen = data.chosen?.model ?? null;
-  const n = entries.find((e) => e.kind === "model")?.n;
+  if (!data) return <Loading label="Loading the models" />;
+  const queue = workload === "queue";
   return (
     <div className="how models">
-      <Lede data={data} />
-      <Insights data={data} />
-      <section className="how-section" aria-labelledby="where">
-        <h2 id="where">Where each model sits</h2>
-        <p>{setQuestions[set]}</p>
-        <div className="filters">
-          <Pills
-            legend="Tickets"
-            options={["dev", "unseen_dev", "rules"] as const}
-            value={set}
-            label={(s) => setLabels[s]}
-            onChange={setSet}
-          />
-          <Pills
-            legend="Across"
-            options={["cost", "time"] as const}
-            value={axis}
-            label={(a) => (a === "cost" ? "Cost" : "Time")}
-            onChange={setAxis}
-          />
-        </div>
-        {entries.length === 0 ? (
-          <p className="notice">
-            No model has a run on this set yet. Run{" "}
-            <code>uv run -m evals --set {set} --model gpt-6-luna</code>.
-          </p>
-        ) : (
-          <>
-            <ModelChart entries={entries} axis={axis} chosen={chosen} />
-            <p className="caption">
-              Each dot is one model on {n ?? 0} tickets, and its line is the
-              range its 95% margin allows. A model is on the front when no other
-              saves at least as much for less. Net saving counts technician time
-              saved, the model&apos;s cost, and the mistakes technicians miss,
-              at {percent(data.catch_rate)} caught, as on the Money tab.
-            </p>
-            <Table entries={entries} chosen={chosen} />
-          </>
-        )}
-        <p className="caption">
-          Limits: each model ran once, so a gap inside the margin is a tie. The
-          instructions were written for Claude, which may favour it. Qwen&apos;s
-          only provider can&apos;t force the decision form, so it&apos;s only
-          offered it, and an answer without it counts as invalid. A model with
-          only a sample run is marked as one. These are practice tickets: the
-          held-out sets run once, at the end.
-        </p>
-      </section>
-      <LoopCompare view={data.loop} />
+      <Lede
+        entries={(queue ? data.sets : data.assistant.sets).dev.entries}
+        workload={workload}
+        limit={data.assistant.p90_limit_sec}
+      />
+      <Board key={workload} data={data} workload={workload} />
+      {queue && <LoopCompare view={data.loop} />}
     </div>
   );
 }

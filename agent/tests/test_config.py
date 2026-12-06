@@ -3,6 +3,9 @@
 import pytest
 
 from agent import config
+from agent.graph import initial_state
+
+QUEUE_MODEL = config.queue_model  # the real one: conftest points tests at MODEL_NAME
 
 
 def test_the_default_model_applies_when_unset(monkeypatch):
@@ -34,14 +37,31 @@ def test_a_model_with_no_price_has_no_cost():
     assert config.cost_usd("unpriced", 100, 100) is None
 
 
-def test_the_design_is_one_call_unless_set(monkeypatch):
+def test_the_design_is_the_loop_unless_set(monkeypatch):
     monkeypatch.delenv("DESIGN", raising=False)
-    assert config.design() == "one call"
-    monkeypatch.setenv("DESIGN", "loop")
     assert config.design() == "loop"
+    monkeypatch.setenv("DESIGN", "one call")
+    assert config.design() == "one call"
+
+
+def test_the_queue_runs_its_own_model(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "google/gemini-3.1-flash-lite")
+    monkeypatch.delenv("QUEUE_MODEL_NAME", raising=False)
+    assert QUEUE_MODEL() == config.QUEUE_MODEL
+    monkeypatch.setenv("QUEUE_MODEL_NAME", "gemma4:e4b")
+    assert QUEUE_MODEL() == "gemma4:e4b"
+    monkeypatch.setattr(config, "queue_model", QUEUE_MODEL)
+    assert config.model_for("queue") == "gemma4:e4b"
+    assert config.model_for("assistant") == "google/gemini-3.1-flash-lite"
 
 
 def test_an_unknown_design_is_refused(monkeypatch):
     monkeypatch.setenv("DESIGN", "swarm")
     with pytest.raises(ValueError, match="DESIGN must be one of"):
         config.design()
+
+
+def test_each_run_keeps_its_workloads_model(monkeypatch):
+    monkeypatch.setattr(config, "queue_model", lambda: "qwen3:8b")
+    assert initial_state("VPN", True, None, "queue")["model"] == "qwen3:8b"
+    assert initial_state("VPN", True, None, "assistant")["model"] == config.model_name()

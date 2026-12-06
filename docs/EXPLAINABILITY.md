@@ -29,7 +29,7 @@ A fact the UI shows comes from the API, and the API builds it from the code that
 A figure is labelled with the question it answers, such as "How often is the right playbook found?", not with its technical name. Beside it sit four things:
 
 - **n**, so a reader can judge it: "129 tickets".
-- **What good looks like**: the floor `poe check` enforces, or a yardstick.
+- **What good looks like**: the floor `poe check` enforces, or the bar a decision has to clear.
 - **The uncertainty**, where it's measured: a margin of error, or a small-sample warning.
 - **Where it came from**: the run, its date and the versions it used.
 
@@ -50,6 +50,10 @@ An interaction that is free says nothing about cost. One that calls a model show
 
 Write "knowledge used", not "retrieved units". Write "how high the right playbook ranks", not "MRR", and give the technical name second, for the engineer. Define a term where it first appears, in a short sentence or a disclosure, never in a glossary page nobody opens. Use the same words for the same thing everywhere: a path is called "Auto-fix" on every page.
 
+Name a thing by what it is to someone who has never read our docs, not by our internal term for it. A test set is "Chat requests" or "Desk tickets", not "front door" or "dev"; a measure is "Fully right", not "action accuracy". The file and code names may stay technical; the page never shows them as labels.
+
+The layout explains; the text only labels. A heading states the answer in one sentence. Under it, a single quiet line gives the facts behind it, such as "40 test requests · likely 80–96% · model". A card says its question in one short line, a figure's note is a few words ("vs. a desk with no AI"), and a caption says how to read a chart in one line ("Green: gain. Orange: loss. Click a cell to see its tickets."). If a paragraph seems needed, change the presentation instead, or put the detail in `docs/DECISIONS.md`.
+
 ### 6. Be honest about the limits
 
 Show where it fails, as clearly as where it works. That means mistakes and their cost in CHF, the families it has never seen, a small sample marked as one, and the known limitations from `docs/DECISIONS.md` on the page that they affect. An empty state says what would fill it and how. A reader trusts a page that shows its weak spots.
@@ -58,11 +62,15 @@ Show where it fails, as clearly as where it works. That means mistakes and their
 
 A decision links to its Langfuse trace. A score links to its saved run, and a tool shows its risk tier and owner. A rule names the code that enforces it. The deepest layer of every page is something a reviewer can check without asking anyone.
 
+## The five-minute story
+
+`docs/DEMO.md` has the principles a whole demo follows, and which views answer them: one story, watch it work, follow one request from where it starts, count honestly, money in the reader's units, depth on demand, a guided tour and safe to click. This file is about one page; that one is about the visit.
+
 ## Visual language
 
-`docs/BRAND.md` is the fixed direction: a work tool's frame of sidebar, page header and details panel, Instrument Sans and IBM Plex Mono, blue for what you can do, one colour per path, and gate amber for human gates only. Within it:
+`docs/BRAND.md` is the fixed direction: Microsoft Foundry's frame of header, sidebar and page panel in a light and a dark mode, DM Sans and Foundry's purple, BoardUI's components in that look, purple for what you can do, one colour per path, and gate amber for human gates only. Within it:
 
-- **One bold element per page.** In the Assistant that's the agent's steps, on Workflow the route schematic, and on Retrieval the score distribution. Everything else stays quiet and tabular.
+- **One bold element per page.** In the Assistant that's the agent's steps, on The agent the route schematic, and on Retrieval the score distribution. Everything else stays quiet and tabular.
 - **Schematic, not illustration.** Diagrams are inline SVG drawn from data, with lines, stations and labels, and no stock icons, mascots or gradients.
 - **Colour carries meaning, never decoration.** A path's colour means that path, and amber means a person decides. Nothing relies on colour alone: every coloured thing has a label or a shape too.
 - **Motion answers an action.** A station opens because it was clicked, and a bar grows because a query was typed. Nothing moves on its own, and `prefers-reduced-motion` turns the rest off.
@@ -82,6 +90,7 @@ A decision links to its Langfuse trace. A score links to its saved run, and a to
 2. Name its three layers: the answer, the mechanism, the detail and its evidence.
 3. List every fact it shows and the code or saved run it comes from.
 4. Give each number its question, n, what good looks like, uncertainty and source.
-5. Choose the one interaction that teaches the most, and say what it costs.
-6. Say where the thing it explains fails.
-7. Run a design pass with the frontend-design skill against `docs/BRAND.md`, then review screenshots on desktop and at phone width.
+5. Read every label as a newcomer would, and cut any text a heading, a cell or a colour already says.
+6. Choose the one interaction that teaches the most, and say what it costs.
+7. Say where the thing it explains fails.
+8. Run a design pass with the frontend-design skill against `docs/BRAND.md`, then review screenshots on desktop and at phone width.

@@ -10,8 +10,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Run } from "./api";
 import { App } from "./App";
 import { presets } from "./presets";
+import { hold } from "./test-hold";
 import { benchmark } from "./test-benchmark";
-import { harness, vpnTicket } from "./test-harness";
+import { agent } from "./test-agent";
 import { overview } from "./test-overview";
 import {
   baseRun,
@@ -59,8 +60,7 @@ beforeEach(() => {
     "/api/queue": emptyQueue,
     "/api/benchmark": benchmark,
     "/api/overview": overview,
-    "/api/harness": harness,
-    [`/api/harness/tickets/${vpnTicket.id}`]: vpnTicket,
+    "/api/agent": agent,
   };
   window.history.replaceState(null, "", "/");
   vi.stubGlobal("fetch", vi.fn(reply));
@@ -75,9 +75,13 @@ const click = (name: string | RegExp) => {
   fireEvent.click(screen.getByRole("button", { name }));
 };
 
-/** Opens a view through its link in the sidebar. */
-const open = (name: string) => {
-  fireEvent.click(screen.getByRole("link", { name }));
+/** Opens a view through its link in the sidebar, and a tab inside it. */
+const open = (name: string, tab?: string) => {
+  const sidebar = screen.getByRole("navigation", { name: "Views" });
+  fireEvent.click(within(sidebar).getByRole("link", { name }));
+  if (!tab) return;
+  const tabs = screen.getByRole("navigation", { name: `${name} tabs` });
+  fireEvent.click(within(tabs).getByRole("link", { name: tab }));
 };
 
 /** The Queue opens first, so the Assistant needs its tab. */
@@ -97,75 +101,92 @@ async function triage(run: Partial<Run> = {}) {
   await screen.findByText("My VPN fails", { selector: ".query" });
 }
 
-it("opens on the Queue, with every group and view in the sidebar", async () => {
+it("opens on the Assistant, with every group and view in the sidebar", async () => {
   render(<App />);
   expect(
-    screen.getByRole("heading", { level: 1, name: "Queue" }),
+    screen.getByRole("heading", { level: 1, name: "Assistant" }),
   ).toBeDefined();
   const sidebar = screen.getByRole("navigation", { name: "Views" });
-  for (const group of ["Try it", "Is it worth it?", "How it works"]) {
+  for (const group of ["Try it", "Is it worth it?", "How does it work?"]) {
     expect(within(sidebar).getByRole("list", { name: group })).toBeDefined();
   }
-  expect(within(sidebar).getAllByRole("link")).toHaveLength(9);
+  expect(within(sidebar).getAllByRole("link")).toHaveLength(10);
+  const order = within(sidebar)
+    .getAllByRole("link")
+    .map((l) => l.textContent);
+  expect(order.slice(0, 4)).toEqual([
+    "The idea",
+    "ROI Calculator",
+    "Assistant",
+    "Queue",
+  ]);
   expect(
     within(sidebar)
-      .getByRole("link", { name: "Queue" })
+      .getByRole("link", { name: "Assistant" })
       .getAttribute("aria-current"),
   ).toBe("page");
   expect(await screen.findByText(/The board is empty/)).toBeDefined();
   expect(await screen.findByText("Gemini 3.1 Flash-Lite")).toBeDefined();
 });
 
-it("gives every view its own link, and follows back and forward", async () => {
+it("gives every view and tab its own link, and follows back and forward", async () => {
   render(<App />);
-  open("Money");
-  expect(window.location.search).toBe("?view=money");
+  open("Evaluation");
+  expect(window.location.search).toBe("?view=evaluation");
   open("Models");
   expect(window.location.search).toBe("?view=models");
+  open("Knowledge base", "Tickets");
+  expect(window.location.search).toBe("?view=knowledge&tab=tickets");
+  const tabs = screen.getByRole("navigation", { name: "Knowledge base tabs" });
   expect(
-    screen.getByRole("link", { name: "Models" }).getAttribute("href"),
-  ).toBe("?view=models");
-  window.history.pushState(null, "", "?view=tickets");
+    within(tabs).getByRole("link", { name: "Wiki" }).getAttribute("href"),
+  ).toBe("?view=knowledge&tab=wiki");
+  window.history.pushState(null, "", "?view=knowledge&tab=tickets");
   fireEvent(window, new PopStateEvent("popstate"));
   expect(await screen.findByText("2 of 2 tickets")).toBeDefined();
 });
 
-it("opens the view a shared link names", async () => {
-  window.history.replaceState(null, "", "/?view=evaluations");
+it("opens where an old shared link's view moved", async () => {
+  window.history.replaceState(null, "", "/?view=evaluations&workload=queue");
   render(<App />);
-  expect(await screen.findByText("rules set (tiny)")).toBeDefined();
+  expect(await screen.findByText("policy traps (tiny)")).toBeDefined();
+  const sidebar = screen.getByRole("navigation", { name: "Views" });
   expect(
-    screen
-      .getByRole("link", { name: "Evaluations" })
+    within(sidebar)
+      .getByRole("link", { name: "Evaluation" })
+      .getAttribute("aria-current"),
+  ).toBe("page");
+  expect(
+    screen.queryByRole("navigation", { name: "Evaluation tabs" }),
+  ).toBeNull();
+});
+
+it("opens The agent's internals, with no tabs", async () => {
+  render(<App />);
+  open("The agent");
+  expect(window.location.search).toBe("?view=how");
+  expect(
+    await screen.findByRole("heading", { name: "At a glance" }),
+  ).toBeDefined();
+  expect(
+    screen.queryByRole("navigation", { name: "The agent tabs" }),
+  ).toBeNull();
+});
+
+it("opens Retrieval from a link to its old knowledge base tab", () => {
+  window.history.replaceState(null, "", "/?view=knowledge&tab=retrieval");
+  render(<App />);
+  const sidebar = screen.getByRole("navigation", { name: "Views" });
+  expect(
+    within(sidebar)
+      .getByRole("link", { name: "Retrieval" })
       .getAttribute("aria-current"),
   ).toBe("page");
 });
 
-it("opens the Queue for a link to a view that doesn't exist", () => {
-  window.history.replaceState(null, "", "/?view=nowhere");
-  render(<App />);
-  expect(
-    screen.getByRole("link", { name: "Queue" }).getAttribute("aria-current"),
-  ).toBe("page");
-});
-
-it("explains the harness under How it works", async () => {
-  render(<App />);
-  open("Harness");
-  expect(window.location.search).toBe("?view=harness");
-  expect(
-    await screen.findByRole("list", {
-      name: "One ticket's model call, station by station",
-    }),
-  ).toBeDefined();
-  expect(
-    await screen.findByRole("list", { name: "Found for this ticket" }),
-  ).toBeDefined();
-});
-
 it("keeps a modified click for the browser to open in a new tab", () => {
   render(<App />);
-  fireEvent.click(screen.getByRole("link", { name: "Harness" }), {
+  fireEvent.click(screen.getByRole("link", { name: "Safety" }), {
     metaKey: true,
   });
   expect(window.location.search).toBe("");
@@ -189,7 +210,7 @@ it("fills the ticket from an example without running it", () => {
 it("sends the retrieval switch with the ticket", async () => {
   showAssistant();
   await screen.findByLabelText("Who is asking");
-  fireEvent.click(screen.getByRole("switch"));
+  fireEvent.click(screen.getByLabelText("Use the knowledge base"));
   fireEvent.change(screen.getByLabelText("Describe the issue"), {
     target: { value: "Help" },
   });
@@ -301,7 +322,7 @@ it("blocks triage and explains when the key is missing", async () => {
 
 it("shows what was retrieved and why it matched", async () => {
   await triage();
-  expect(screen.getByText("vpn")).toBeDefined();
+  expect(screen.getByText("vpn", { selector: ".unit span" })).toBeDefined();
   expect(screen.getByText("0.81")).toBeDefined();
   expect(
     screen.getByText("Reset the profile", { selector: ".highlights li" }),
@@ -322,7 +343,7 @@ it("waits at the fix gate and then shows the result", async () => {
     human_decision: { fix: true },
     tool_result: result,
   };
-  click("Run fix");
+  await hold(screen.getByRole("button", { name: "Run fix" }));
   expect(await screen.findByText("Fix ran (simulated)")).toBeDefined();
   expect(calls.at(-1)?.body).toEqual({ gate: "confirm_fix", approved: true });
   expect(window.location.search).toBe("?view=assistant&run=run1");
@@ -446,42 +467,33 @@ it("says when no statistics exist yet", async () => {
 it("says when the scoreboard has no evaluations", async () => {
   replies["/api/evaluations"] = { ...evaluations, runs: [] };
   render(<App />);
-  open("Evaluations");
-  expect(await screen.findByText(/No evaluations yet/)).toBeDefined();
+  open("Evaluation");
+  expect(
+    await screen.findByText(/No evaluations of this workload yet/),
+  ).toBeDefined();
 });
 
-it("shows saved evaluations and opens another one", async () => {
+it("lists every saved evaluation, trials too", async () => {
+  window.history.replaceState(null, "", "/?workload=queue");
   render(<App />);
-  open("Evaluations");
-  expect(await screen.findByText("rules set (tiny)")).toBeDefined();
+  open("Evaluation");
+  expect(await screen.findByText("policy traps (tiny)")).toBeDefined();
   expect(
-    screen.getByText("rules set, held-out (sample, re-scored)"),
+    screen.getByText("policy traps, held-out (sample, re-scored)"),
   ).toBeDefined();
-  expect(screen.getByText(/CHF 120 for a wrong fix/)).toBeDefined();
-  expect(screen.getByText("My VPN keeps disconnecting")).toBeDefined();
-  expect(screen.getByText("Simple classifier")).toBeDefined();
-  expect(screen.getByText("Agent chose")).toBeDefined();
-  expect(
-    screen.getByLabelText("Expected Auto-fix, chose Escalate: 1 of 4"),
-  ).toBeDefined();
-  expect(screen.getByText("VPN access")).toBeDefined();
-  expect(screen.getAllByText("80% ±10%").length).toBeGreaterThan(0);
-  fireEvent.change(screen.getByLabelText("Open an evaluation"), {
-    target: { value: "20261103-held_out" },
-  });
-  expect(screen.queryByText("My VPN keeps disconnecting")).toBeNull();
+  expect(screen.getByText(/No run on desk tickets yet/)).toBeDefined();
 });
 
 it("shows a scoreboard failure", async () => {
   replies["/api/evaluations"] = new Error("offline");
   render(<App />);
-  open("Evaluations");
+  open("Evaluation");
   expect(await screen.findByText("offline")).toBeDefined();
 });
 
 it("shows tickets, their first detail and the lockout count", async () => {
   render(<App />);
-  open("Tickets");
+  open("Knowledge base", "Tickets");
   expect(await screen.findByText("2 of 2 tickets")).toBeDefined();
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
     "My VPN keeps disconnecting",
@@ -492,7 +504,7 @@ it("shows tickets, their first detail and the lockout count", async () => {
 
 it("selects a ticket", async () => {
   render(<App />);
-  open("Tickets");
+  open("Knowledge base", "Tickets");
   fireEvent.click(await screen.findByRole("button", { name: "T-002" }));
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
     "I'm locked out",
@@ -502,7 +514,7 @@ it("selects a ticket", async () => {
 
 it("filters tickets", async () => {
   render(<App />);
-  open("Tickets");
+  open("Knowledge base", "Tickets");
   await screen.findByText("2 of 2 tickets");
   click("records");
   expect(screen.getByText("1 of 2 tickets")).toBeDefined();
@@ -514,7 +526,7 @@ it("filters tickets", async () => {
 
 it("filters tickets by family and cause, and shows the cause", async () => {
   render(<App />);
-  open("Tickets");
+  open("Knowledge base", "Tickets");
   await screen.findByText("2 of 2 tickets");
   fireEvent.change(screen.getByLabelText("Family"), {
     target: { value: "Account lockout" },

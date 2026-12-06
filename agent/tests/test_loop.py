@@ -10,7 +10,7 @@ from langgraph.types import Command
 
 from agent import config, lookups, loop, records, tools
 from agent import graph as g
-from agent.decision import DECISION_TOOL_NAME
+from agent.decision import DECISION_TOOL_NAME, read_decision
 from agent.tests.fakes import UNIT, ScriptedLLM, call, decision, escalate, fix, text
 
 TICKET = "INC-ALP-0001"  # an imported ticket, with recorded checks
@@ -40,7 +40,7 @@ def run(monkeypatch):
 
     def start(llm, retrieved=(), requester=None, ticket_id=TICKET):
         monkeypatch.setattr(g, "retrieve", lambda q: list(retrieved))
-        monkeypatch.setattr(g, "_get_llm", lambda: llm)
+        monkeypatch.setattr(g, "_get_llm", lambda _: llm)
         graph = g.build_graph(InMemorySaver())
         config_: RunnableConfig = {"configurable": {"thread_id": "t"}}
         state = g.initial_state("locked out", True, requester, "queue", ticket_id)
@@ -121,6 +121,15 @@ def test_a_check_reads_the_ticket_being_worked(run):
     prefix, _, body = str(reply.content).partition(" {")
     assert prefix == "Step s1."  # the model reads the id it can cite
     assert json.loads("{" + body)["step"] == "account-lockout-source-check"
+
+
+def test_the_model_never_reads_the_lockout_count(run):
+    llm = ScriptedLLM([call("lookup_requester")], escalate("DESK-SUPPORT"))
+    _, _, out, _ = run(llm, requester=user(0))
+    reply = str(llm.seen[1][-1].content)
+    assert "lockouts" not in reply  # code applies SEC-04; a 0 once misled the model
+    assert '"department"' in reply
+    assert "lockouts in 24 hours" in out["steps"][0]["result"]  # a person sees it
 
 
 def test_a_check_on_another_ticket_is_refused(run):
@@ -369,3 +378,11 @@ def test_a_fix_has_no_handover(run):
     llm = ScriptedLLM(fix("clear_credential_manager", username="a.hussain"))
     _, _, out, _ = run(llm, requester=user())
     assert out["handover"] is None
+
+
+def test_a_loop_note_written_as_a_list_is_read_as_text():
+    made = read_decision(
+        {"path": "ESCALATE", "ruled_out": ["VPN", "DNS"], "queue": "IAM-ACCESS"},
+        loop.LoopDecision,
+    )
+    assert made["extra"]["ruled_out"] == "VPN; DNS"

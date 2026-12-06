@@ -3,9 +3,11 @@
 You can look things up before you record your decision. Each lookup only reads, and changes nothing:
 
 - `search_kb(query)`: search the playbooks and policies again, in your own words.
-- `lookup_requester()`: the requester's record, with their lockouts in the last 24 hours and their recent tickets.
+- `lookup_requester()`: the requester's record: department, office, device, groups and recent tickets. Lockouts aren't in it: code counts them and applies SEC-04 after you decide. What the ticket itself says about repeated lockouts is yours to read.
 - `find_similar_incidents(query)`: closed past tickets like this one, with their cause and how they were fixed.
 - `run_check(step)`: the recorded result of one playbook check on this ticket. Use the step id written in backticks in the playbook, such as `account-lockout-source-check`.
+
+**When the first search missed.** It searched with the requester's own words. If it found no guide, or the guide it found doesn't fit the request, call `search_kb` once more, rewritten as a technician would search: in English, the product and the symptom, in a few words. "Both my screens go dark after lunch" becomes "external monitors black after docking", and "Mein Bildschirm spinnt" becomes "monitor flickering". Follow a guide the second search finds. If it finds none either, decide without one.
 
 Look up only what could change your decision, and stop once the evidence is clear. You have at most {max_lookups} lookups. Then call `record_decision`.
 

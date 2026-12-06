@@ -26,3 +26,7 @@ coverage/
 dist/
 test-results/
 playwright-report/
+# The static demo: its snapshots are generated (backend/export_demo.py), and
+# /api/evaluations alone is 25 MB.
+dashboard/demo-data/
+dashboard/dist-demo/

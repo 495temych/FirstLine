@@ -79,3 +79,48 @@ def test_the_guide_lists_fixes_and_not_the_ticket_tool():
     guide = tool_guide()
     assert "reset_vpn_profile(username)" in guide
     assert "create_escalation_ticket" not in guide
+
+
+def test_a_priority_is_read_however_its_spelled():
+    for spelled, meant in [
+        ("High", "P2-High"),
+        ("P1", "P1-Critical"),
+        ("medium", "P3-Normal"),
+        ("p2-high", "P2-High"),
+        ("", "P3-Normal"),
+        ("whenever", "P3-Normal"),
+    ]:
+        state = read_decision(
+            arguments("ESCALATE", queue="IAM-ACCESS", priority=spelled)
+        )
+        assert state["tool_input"]["priority"] == meant
+
+
+def test_a_null_field_is_one_left_out():
+    state = read_decision(
+        arguments(
+            "ESCALATE", queue="IAM-ACCESS", steps=None, tool_input=None, tool=None
+        )
+    )
+    assert state["path"] == "ESCALATE"
+    assert state["tool_input"]["queue"] == "IAM-ACCESS"
+
+
+def test_values_written_as_text_are_read():
+    fix = read_decision(
+        arguments("AUTO_FIX", tool="reset_vpn_profile", tool_input='{"username": "a"}')
+    )
+    assert fix["tool_input"] == {"username": "a"}
+    steps = read_decision(arguments("SELF_SERVE", steps="Restart the laptop."))
+    assert steps["reasoning"] == "Why.\n\n1. Restart the laptop."
+
+
+def test_a_decision_with_a_path_but_no_reasons_still_says_what_to_do():
+    state = read_decision({"path": "AUTO_FIX", "tool": "reset_vpn_profile"})
+    assert state["tool_name"] == "reset_vpn_profile"
+    assert state["cause"] == "Unknown"
+
+
+def test_a_decision_with_no_path_stays_unreadable():
+    for broken in ({}, {"rationale": "Why.", "cause": "X"}, {"path": None}):
+        assert "couldn't be read" in read_decision(broken)["reasoning"]

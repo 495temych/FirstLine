@@ -10,7 +10,8 @@ from agent import config, retrieval
 from agent.tool_schemas import TOOLS
 from evals import runner
 
-SETS = ["rules", "rules_held_out"]
+SETS = ["rules", "rules_held_out", "front_door", "front_door_held_out"]
+SIZES = {"rules": 25, "rules_held_out": 25, "front_door": 40, "front_door_held_out": 40}
 USERS = json.loads(config.USERS_FILE.read_text())
 PATHS = {"SELF_SERVE", "AUTO_FIX", "ESCALATE", "OUT_OF_SCOPE"}
 TEXT_FILES = {".css", ".json", ".md", ".py", ".ts", ".tsx"}
@@ -28,8 +29,8 @@ def known_queues() -> set[str]:
 
 
 @pytest.mark.parametrize("name", SETS)
-def test_sets_have_25_tickets_and_5_tiny(name):
-    assert len(runner.load_set(name)) == 25
+def test_sets_have_their_size_and_5_tiny(name):
+    assert len(runner.load_set(name)) == SIZES[name]
     assert len(runner.load_set(name, tiny=True)) == 5
 
 
@@ -60,9 +61,27 @@ def test_no_label_is_waiting_for_review(name):
 
 
 def test_the_sets_share_no_ticket():
-    dev = {t["text"] for t, _ in runner.load_set("rules")}
-    held_out = {t["text"] for t, _ in runner.load_set("rules_held_out")}
-    assert not dev & held_out
+    texts = [t["text"] for name in SETS for t, _ in runner.load_set(name)]
+    ids = [t["id"] for name in SETS for t, _ in runner.load_set(name)]
+    assert len(set(texts)) == len(texts)
+    assert len(set(ids)) == len(ids)
+
+
+def test_the_front_door_mix_leans_to_self_serve_and_not_it():
+    for name in ("front_door", "front_door_held_out"):
+        first = [a["paths"][0] for _, a in runner.load_set(name)]
+        assert first.count("SELF_SERVE") >= 10
+        assert first.count("OUT_OF_SCOPE") == 6
+        assert any(
+            a["tools"] and a["paths"][0] == "AUTO_FIX" for _, a in runner.load_set(name)
+        )
+
+
+def test_the_front_door_covers_the_families_with_no_imported_tickets():
+    for name in ("front_door", "front_door_held_out"):
+        units = [u for _, a in runner.load_set(name) for u in a["units"]]
+        for doc in ("teams", "onedrive", "hardware-peripherals"):
+            assert units.count(doc) >= 3
 
 
 def test_lockout_labels_match_the_records():
@@ -111,3 +130,9 @@ def _names_answers(path: Path) -> bool:
     names = ("answers.json", "incidents.json", "causes.json", "cause_labels.json")
     named = any(name in text for name in names)
     return named and "tests" not in path.parts
+
+
+def test_every_front_door_request_has_a_kind():
+    kinds = {"self_serve", "routine_fix", "sensitive_fix", "handover", "not_it"}
+    for name in ("front_door", "front_door_held_out"):
+        assert {a["kind"] for _, a in runner.load_set(name)} == kinds | {"policy_trap"}

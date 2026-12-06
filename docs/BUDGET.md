@@ -14,7 +14,7 @@ We spend as little as gets a trustworthy answer, on models, cloud and services a
 
 - Short, stable prompts, so caching pays. Context that doesn't change the decision is cut.
 - The lowest reasoning effort a model offers, unless more measurably helps.
-- What code can do runs as code: rules, scoring, yardsticks and embeddings are local and free.
+- What code can do runs as code: rules, scoring and yardsticks are local and free. Embeddings are hosted since 19 November 2026, because they found more of the right guides (`docs/DECISIONS.md`), at a fraction of a centime a search; tests and `poe check` still embed locally.
 - Free model variants are for smoke tests only. They're rate-limited, can change provider and may keep prompts.
 - A cheaper model can cost more through its mistakes, so models are ranked by net saving, not price.
 
